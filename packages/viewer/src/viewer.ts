@@ -1,6 +1,7 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { Book } from './book.ts';
 import { gestures } from './gestures.ts';
+import { Links, type LinkWords } from './links.ts';
 import { pagesOf, toLeaves, type Direction, type DoublePages, type Leaf } from './leaves.ts';
 import { openPdf, type OpenedPdf } from './pdf.ts';
 import { Scroll } from './scroll.ts';
@@ -20,6 +21,8 @@ export interface Options {
   /** The page to begin with, from 1. */
   page?: number;
   doublePages?: DoublePages;
+  /** What screen readers say about the links of the PDF, in the language of the site. */
+  words?: LinkWords;
   /** Address of the folder "pdfjs". By default it is beside this file. */
   pdfjs?: string;
   /** Gives up opening the book. */
@@ -38,6 +41,8 @@ export interface Events {
 }
 
 const STEP = 1.5;
+const LINE = 80;
+const WORDS: LinkWords = { linkInside: 'Go to another page', newWindow: 'opens in a new window' };
 
 /** Opens a PDF inside an element, which must have a height. */
 export async function open(root: HTMLElement, options: Options): Promise<Viewer> {
@@ -69,6 +74,7 @@ export class Viewer {
   readonly #pdf: OpenedPdf;
   readonly #leaves: Leaf[];
   readonly #listeners: Listeners;
+  readonly #failed: (error: Error) => void;
   readonly #desk: Desk;
   readonly #zoom: Zoom;
   readonly #observer: ResizeObserver;
@@ -87,9 +93,11 @@ export class Viewer {
     this.direction = options.direction ?? 'ltr';
     this.#leaves = leaves;
     this.#listeners = listeners;
+    this.#failed = (error) => emit(listeners, 'error', error);
+    const links = new Links(pdf.document, (page) => this.goTo(page), options.words ?? WORDS);
     this.#desk = {
       root, leaves, direction: this.direction,
-      shelf: (holders) => new Shelf(pdf.document, leaves, holders, (error) => emit(listeners, 'error', error)),
+      shelf: (holders) => new Shelf(pdf.document, leaves, holders, this.#failed, links),
       turned: () => this.#turned(),
       zoomed: () => emit(listeners, 'zoom', this.zoom),
     };
@@ -119,7 +127,7 @@ export class Viewer {
       drag: (...way) => { if (this.#view instanceof Book) this.#view.drag(...way); },
       release: (...way) => { if (!(this.#view instanceof Scroll)) (this.#view as Book | Single).release(...way); },
     }));
-    const keys = (event: KeyboardEvent): void => this.#key(event);
+    const keys = (event: KeyboardEvent): void => this.key(event);
     root.addEventListener('keydown', keys);
     this.#stop.push(() => root.removeEventListener('keydown', keys));
   }
@@ -182,6 +190,27 @@ export class Viewer {
     return () => { all.delete(listener); };
   }
 
+  /** Width divided by height of a page. */
+  ratio(page: number): number {
+    const leaf = this.#leaves[this.#indexOf(page)]!;
+    return leaf.width * (leaf.half ? 2 : 1) / leaf.height;
+  }
+
+  /** The text of a page as the PDF holds it, a line at a time. */
+  async text(page: number): Promise<string> {
+    const { items } = await (await this.document.getPage(page)).getTextContent();
+    return items.map((item) => ('str' in item ? item.str + (item.hasEOL ? '\n' : '') : '')).join('');
+  }
+
+  /**
+   * Draws small pages, when asked to, into the given elements: one for each
+   * page. Close it when they are no longer needed.
+   */
+  previews(holders: HTMLElement[]): Shelf {
+    const whole = holders.map((_, i): Leaf => ({ page: i + 1, half: null, width: this.ratio(i + 1), height: 1 }));
+    return new Shelf(this.document, whole, holders, this.#failed);
+  }
+
   /** Leaves the element as it was. */
   async destroy(): Promise<void> {
     if (this.#closed) return;
@@ -241,18 +270,29 @@ export class Viewer {
     }
   }
 
-  #key(event: KeyboardEvent): void {
+  /** Does what a key stands for. For keys that are pressed beside the book, such as on a button of yours. */
+  key(event: KeyboardEvent): void {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
-    if ((event.target as Element).closest('input, textarea, select, [contenteditable]')) return;
-    const [on, back] = this.direction === 'rtl' ? ['ArrowLeft', 'ArrowRight'] : ['ArrowRight', 'ArrowLeft'];
+    const target = event.target as Element;
+    if (target.closest('input, textarea, select, [contenteditable]')) return;
+    const view = this.#view;
     const zoomed = this.#zoom.isOpen;
-    // The browser scrolls with these keys.
-    const scrolls = this.#view instanceof Scroll;
+    const move = (x: number, y: number) => (view instanceof Scroll ? () => view.move(-x, -y) : zoomed && (() => this.#zoom.move(x, y)));
+    const rtl = this.direction === 'rtl';
+    // Pages that are wider than the view move sideways before they turn.
+    const wide = view instanceof Scroll && this.zoom > 1;
+    const page = view instanceof Scroll ? view.step : 0;
+    const down = page ? move(0, -page) : () => this.next();
+    const up = page ? move(0, page) : () => this.previous();
     const actions: Record<string, (() => void) | false> = {
-      [on]: !(scrolls && this.zoom > 1) && (() => this.next()),
-      [back]: !(scrolls && this.zoom > 1) && (() => this.previous()),
-      PageDown: !scrolls && (() => this.next()),
-      PageUp: !scrolls && (() => this.previous()),
+      ArrowRight: wide ? move(-LINE, 0) : () => (rtl ? this.previous() : this.next()),
+      ArrowLeft: wide ? move(LINE, 0) : () => (rtl ? this.next() : this.previous()),
+      ArrowDown: move(0, -LINE),
+      ArrowUp: move(0, LINE),
+      PageDown: down,
+      PageUp: up,
+      // On a button or link this key presses it.
+      ' ': !target.closest('a, button') && (event.shiftKey ? up : down),
       Home: () => this.goTo(1),
       End: () => this.goTo(this.pageCount),
       '+': () => this.zoomIn(),
@@ -260,8 +300,6 @@ export class Viewer {
       '-': () => this.zoomOut(),
       0: () => this.setZoom(1),
       Escape: this.zoom > 1 && (() => this.setZoom(1)),
-      ArrowDown: zoomed && (() => this.#zoom.move(0, -80)),
-      ArrowUp: zoomed && (() => this.#zoom.move(0, 80)),
     };
     const action = Object.hasOwn(actions, event.key) && actions[event.key];
     if (!action) return;

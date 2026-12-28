@@ -28,6 +28,8 @@ export class Scroll implements View {
     });
     this.#column = element('fbk-column', ...this.#papers);
     this.#area = element('fbk-scroll', this.#column);
+    // Some browsers would make it a second stop for the Tab key.
+    this.#area.tabIndex = -1;
     desk.root.append(this.#area);
     this.#shelf = desk.shelf(this.#papers);
     this.#area.addEventListener('scroll', () => { this.#frame ||= requestAnimationFrame(() => this.#seen()); }, { passive: true });
@@ -62,6 +64,16 @@ export class Scroll implements View {
     // A last strip of the page before does not count.
     const line = this.#area.scrollTop + GAP + this.#area.clientHeight / 10;
     this.goTo(clamp(this.#at(line) + step, 0, this.#papers.length - 1));
+  }
+
+  /** For the keys: the browser scrolls only what has the focus. */
+  move(x: number, y: number): void {
+    this.#area.scrollBy(x, y);
+  }
+
+  /** The height of the view, less a little that stays seen. */
+  get step(): number {
+    return this.#area.clientHeight * 0.9;
   }
 
   resize(): void {

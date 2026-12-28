@@ -54,6 +54,7 @@ export class Zoom {
     const from = view.box();
     this.#layer.hidden = false;
     this.#desk.root.classList.add('fbk-zoomed');
+    this.#cover(true);
     const layer = this.#layer.getBoundingClientRect();
     this.#show();
     this.#scale = clamp(scale, 1, MOST_ZOOM);
@@ -110,6 +111,7 @@ export class Zoom {
     this.#stage.replaceChildren();
     this.#layer.hidden = true;
     this.#desk.root.classList.remove('fbk-zoomed');
+    this.#cover(false);
     this.#desk.zoomed();
   }
 
@@ -117,6 +119,14 @@ export class Zoom {
     clearTimeout(this.#timer);
     this.#shelf.close();
     this.#layer.remove();
+  }
+
+  /** The links of the pages below cannot be seen, so the Tab key must not find them. */
+  #cover(covered: boolean): void {
+    const { root } = this.#desk;
+    const within = root.contains(document.activeElement) && document.activeElement !== root;
+    for (const other of root.children) if (other !== this.#layer) (other as HTMLElement).inert = covered;
+    if (within) root.focus({ preventScroll: true });
   }
 
   #show(): void {

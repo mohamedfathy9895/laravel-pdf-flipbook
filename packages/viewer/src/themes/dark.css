@@ -1,0 +1,11 @@
+/* The theme "auto" becomes this one on devices that are set to dark. */
+.fbk-reader[data-theme="dark"] {
+  color-scheme: dark;
+  --fbk-accent: #7ab3ff;
+  --fbk-desk: #17191c;
+  --fbk-surface: #24272b;
+  --fbk-text: #eceff2;
+  --fbk-muted: #a8b0b9;
+  --fbk-line: #40464d;
+  --fbk-hover: #33383e;
+}

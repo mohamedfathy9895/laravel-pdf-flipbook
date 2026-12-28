@@ -1,0 +1,11 @@
+/* A theme sets these. To add one, copy this file and list it in reader.css. */
+.fbk-reader, .fbk-reader[data-theme="light"] {
+  color-scheme: light;
+  --fbk-accent: #1d5fb8;
+  --fbk-desk: #dfe2e6;
+  --fbk-surface: #fff;
+  --fbk-text: #1f2328;
+  --fbk-muted: #59636e;
+  --fbk-line: #d1d9e0;
+  --fbk-hover: #eceff2;
+}

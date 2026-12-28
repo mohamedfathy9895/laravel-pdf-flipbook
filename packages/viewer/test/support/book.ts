@@ -1,10 +1,10 @@
 import { expect, test as base, type Page } from '@playwright/test';
-import type { Options, Viewer } from '../../src/index.ts';
+import type { Options, Reader, ReaderOptions, Viewer } from '../../src/index.ts';
 import { colour, makePdf, type Made } from './pdf.ts';
 import { Site } from './site.ts';
 
 declare global {
-  interface Window { viewer: Viewer; told: [string, unknown][]; opening: Promise<unknown> }
+  interface Window { reader: Reader; printed: string[]; viewer: Viewer; told: [string, unknown][]; opening: Promise<unknown> }
 }
 
 export const test = base.extend<{ site: Site; noErrors: void }, { server: Site }>({
@@ -40,6 +40,17 @@ export async function openBook(page: Page, site: Site, made: Made[], { linked, .
     window.viewer = await open(document.getElementById('book')!, { pdf: linked ? fromServer('/source/book.pdf') : '/pdf/book.pdf', ...options });
     for (const name of ['pages', 'view', 'zoom', 'stall', 'error'] as const) window.viewer.on(name, (value: unknown) => window.told.push([name, value]));
   }, { options, linked });
+}
+
+/** Opens a book with the bar and all around it. */
+export async function openReader(page: Page, site: Site, pdf: Buffer, options: Omit<ReaderOptions, 'pdf' | 'text'> & { linked?: boolean } = {}): Promise<void> {
+  site.pdfs.set('book.pdf', pdf);
+  await page.goto(site.origin);
+  await page.evaluate(async ({ linked, ...options }) => {
+    const { read, fromServer } = await import(`${location.origin}/dist/flipbook.mjs`) as typeof import('../../src/index.ts');
+    window.reader = read(document.getElementById('book')!, { pdf: linked ? fromServer('/source/book.pdf') : '/pdf/book.pdf', ...options });
+    window.viewer = await window.reader.ready;
+  }, options);
 }
 
 /** Begins to turn the page, and stops the clock after some milliseconds. */

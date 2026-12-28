@@ -29,10 +29,12 @@ export function gestures(root: HTMLElement, actions: Actions): () => void {
   const stop = new AbortController();
   const { signal } = stop;
   const fingers = new Map<number, Spot>();
-  let down: (Spot & { time: number; moved: boolean; sideways: boolean }) | null = null;
+  let down: (Spot & { time: number; moved: boolean; sideways: boolean; link: boolean }) | null = null;
   let pinch: { apart: number; zoom: number; x: number; y: number } | null = null;
   let last: (Spot & { time: number }) | null = null;
   let waiting: ReturnType<typeof setTimeout> | undefined;
+  /** The mouse moved the page, so letting go over a link does not open it. */
+  let dragged = false;
   signal.addEventListener('abort', () => clearTimeout(waiting));
 
   const two = (): { apart: number; x: number; y: number } => {
@@ -54,14 +56,17 @@ export function gestures(root: HTMLElement, actions: Actions): () => void {
   };
 
   root.addEventListener('pointerdown', (event) => {
-    if ((event.pointerType === 'mouse' && event.button !== 0) || (event.target as Element).closest('a, button, input')) return;
+    if ((event.pointerType === 'mouse' && event.button !== 0) || (event.target as Element).closest('input')) return;
+    dragged = false;
+    const link = (event.target as Element).closest('a, button') !== null;
     if (actions.mode() === 'none' && event.pointerType === 'mouse') return;
     const spot = { x: event.clientX, y: event.clientY };
     fingers.set(event.pointerId, spot);
     if (fingers.size === 1) {
       if (actions.mode() === 'pages' && !within(actions.box(), spot)) return;
-      down = { ...spot, time: event.timeStamp, moved: false, sideways: false };
-      if (actions.mode() !== 'none' && event.pointerType === 'mouse') root.setPointerCapture(event.pointerId);
+      down = { ...spot, time: event.timeStamp, moved: false, sideways: false, link };
+      // The click would no longer reach a link.
+      if (!link && actions.mode() !== 'none' && event.pointerType === 'mouse') root.setPointerCapture(event.pointerId);
     } else if (fingers.size === 2) {
       clearTimeout(waiting);
       if (down?.sideways) actions.release(down.x, down.x, false);
@@ -95,6 +100,11 @@ export function gestures(root: HTMLElement, actions: Actions): () => void {
       if (!down.moved && Math.hypot(far.x, far.y) > STILL) {
         down.moved = true;
         down.sideways = Math.abs(far.x) > Math.abs(far.y);
+        if (down.link && actions.mode() !== 'none') {
+          // Fingers that moved make no click.
+          dragged = event.pointerType === 'mouse';
+          if (dragged) root.setPointerCapture(event.pointerId);
+        }
       }
     }
     if (actions.mode() === 'zoomed') actions.move(by.x, by.y);
@@ -110,6 +120,8 @@ export function gestures(root: HTMLElement, actions: Actions): () => void {
       }
       return;
     }
+    // The click, if there is one, comes right after this.
+    if (dragged) setTimeout(() => { dragged = false; });
     const began = down;
     down = null;
     if (!began) return;
@@ -118,14 +130,21 @@ export function gestures(root: HTMLElement, actions: Actions): () => void {
     if (began.sideways && actions.mode() === 'pages') {
       const x = cancelled ? began.x : event.clientX;
       actions.release(began.x, x, time < SWIPE_TIME && Math.abs(x - began.x) > SWIPE);
-    } else if (!began.moved && !cancelled && time < TAP_TIME) {
+    } else if (!began.moved && !began.link && !cancelled && time < TAP_TIME) {
       tap({ x: event.clientX, y: event.clientY }, event.timeStamp);
     }
   };
   root.addEventListener('pointerup', lift, { signal });
   root.addEventListener('pointercancel', lift, { signal });
+  root.addEventListener('click', (event) => {
+    if (!dragged) return;
+    dragged = false;
+    event.preventDefault();
+    event.stopPropagation();
+  }, { signal, capture: true });
 
   root.addEventListener('dblclick', (event) => {
+    if ((event.target as Element).closest('a, button')) return;
     if (actions.mode() === 'none' && matchMedia('(pointer: fine)').matches) {
       actions.zoomTo(actions.zoom() > 1.05 ? 0 : DOUBLE_ZOOM, event.clientX, event.clientY);
     }

@@ -1,5 +1,7 @@
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
 import type { Leaf } from './leaves.ts';
+import type { Links } from './links.ts';
+import { element } from './view.ts';
 
 // Safari on phones refuses larger canvases.
 const MAX_SIDE = 4096;
@@ -14,7 +16,7 @@ export function allowedWidth(leaf: Leaf, wanted: number): number {
   return Math.max(1, Math.round(Math.min(wanted, MAX_SIDE, MAX_SIDE / ratio, Math.sqrt(MAX_AREA / ratio))));
 }
 
-interface Drawing { width: number; canvas: HTMLCanvasElement }
+interface Drawing { width: number; canvas: HTMLCanvasElement; links: HTMLElement | null }
 
 /**
  * Draws the leaves that are looked at, one at a time, into their holders, and
@@ -25,17 +27,19 @@ export class Shelf {
   readonly #leaves: Leaf[];
   readonly #holders: HTMLElement[];
   readonly #onError: (error: Error) => void;
+  readonly #links: Links | null;
   readonly #drawn = new Map<number, Drawing>();
   readonly #broken = new Set<number>();
   #wanted = new Map<number, number>();
   #current: { index: number; width: number; task: RenderTask | null } | null = null;
   #closed = false;
 
-  constructor(document: PDFDocumentProxy, leaves: Leaf[], holders: HTMLElement[], onError: (error: Error) => void) {
+  constructor(document: PDFDocumentProxy, leaves: Leaf[], holders: HTMLElement[], onError: (error: Error) => void, links: Links | null = null) {
     this.#document = document;
     this.#leaves = leaves;
     this.#holders = holders;
     this.#onError = onError;
+    this.#links = links;
   }
 
   /**
@@ -45,10 +49,11 @@ export class Shelf {
   show(indexes: number[], width: (index: number) => number): void {
     this.#wanted = new Map(indexes.filter((i) => i >= 0 && i < this.#leaves.length)
       .map((i) => [i, allowedWidth(this.#leaves[i]!, width(i) * density())]));
-    for (const [index, { canvas }] of this.#drawn) {
+    for (const [index, { canvas, links }] of this.#drawn) {
       if (this.#wanted.has(index)) continue;
       this.#drawn.delete(index);
       canvas.remove();
+      links?.remove();
       // Safari frees the memory of a canvas late, unless it is made small.
       canvas.width = canvas.height = 0;
       const page = this.#leaves[index]!.page;
@@ -87,9 +92,12 @@ export class Shelf {
       try {
         const canvas = await this.#draw(this.#leaves[index]!, width);
         if (canvas && this.#wanted.has(index)) {
-          this.#drawn.get(index)?.canvas.remove();
-          this.#drawn.set(index, { width, canvas });
-          this.#holders[index]!.append(canvas);
+          const before = this.#drawn.get(index);
+          before?.canvas.remove();
+          this.#drawn.set(index, { width, canvas, links: before?.links ?? null });
+          // Below the links, which stay when a page is drawn again.
+          this.#holders[index]!.prepend(canvas);
+          if (!before) void this.#link(index);
         }
       } catch (error) {
         if (!this.#closed && (error as Error).name !== 'RenderingCancelledException') {
@@ -101,6 +109,15 @@ export class Shelf {
         this.#current = null;
       }
     }
+  }
+
+  async #link(index: number): Promise<void> {
+    // A page is of use without its links, so a failure is not reported.
+    const links = await this.#links?.on(this.#leaves[index]!).catch(() => []);
+    const drawing = this.#drawn.get(index);
+    if (!links?.length || !drawing || drawing.links) return;
+    drawing.links = element('fbk-links', ...links);
+    this.#holders[index]!.append(drawing.links);
   }
 
   async #draw(leaf: Leaf, width: number): Promise<HTMLCanvasElement | null> {

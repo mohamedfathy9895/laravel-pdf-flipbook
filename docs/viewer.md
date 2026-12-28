@@ -8,18 +8,46 @@ the reader are downloaded, drawn and kept in memory.
 <link rel="stylesheet" href="/flipbook/flipbook.css">
 <div id="book" style="height: 90vh"></div>
 <script type="module">
-  import { open, fromServer } from '/flipbook/flipbook.mjs';
+  import { read, fromServer } from '/flipbook/flipbook.mjs';
 
-  const book = await open(document.getElementById('book'), {
+  const reader = read(document.getElementById('book'), {
     pdf: fromServer('/flipbook/versions/12/source'),   // or the address of a PDF
+    title: 'Spring issue',
     direction: 'rtl',
   });
+  const book = await reader.ready;
   book.on('pages', (pages) => console.log(pages));
 </script>
 ```
 
+`read()` shows the book with a bar of controls, messages and everything that
+screen readers need. `open()` shows the pages alone, for sites that make their
+own controls; it takes the options under "Options" and returns the open book.
+
 The element needs a height. The folder `pdfjs` must stay beside `flipbook.mjs`,
 or be given as `pdfjs`.
+
+## Options of `read()`
+
+All of those under "Options", and:
+
+| Option | |
+|---|---|
+| `title` | Of the document, for screen readers |
+| `language` | Of the buttons and messages: `"en"` or `"ar"`. By default the `lang` of the site |
+| `strings` | Replaces some of the texts: see `src/locales/en.ts` |
+| `theme` | `"auto"` (default) follows the device, `"light"`, `"dark"`, or your own |
+| `brand` | `{ name, logo, href }`: your name, or an image in its place, at the beginning of the bar |
+| `contents` | A table of contents, `[{ title, page, items }]`. By default the one in the PDF |
+| `text` | A function that gives the text of a page to screen readers. By default it is read from the PDF |
+| `print` | `false` leaves out printing |
+| `download` | `false` leaves out the download, or another address to download from |
+
+**Leaving out "Download" does not protect a PDF.** Whoever can read it can also
+save it.
+
+`reader.ready` waits until the book is open. When it does not open, the reader is
+told why and can try again. `reader.destroy()` leaves the element as it was.
 
 ## Options
 
@@ -31,6 +59,7 @@ or be given as `pdfjs`.
 | `page` | The page to begin with, from 1 |
 | `doublePages` | Pages that hold two: `"auto"` (default) splits a wide page when the other pages are half as wide, `"split"` splits all wide pages, `"keep"` none |
 | `pdfjs` | The address of the folder `pdfjs` |
+| `words` | For `open()` only: what screen readers say about links, `{ linkInside, newWindow }` |
 | `signal` | An `AbortSignal` that gives up opening |
 
 ## The open book
@@ -40,6 +69,9 @@ or be given as `pdfjs`.
 - `on(event, listener)` returns a function that stops listening. Events: `pages`,
   `view`, `zoom`, `stall` (the connection was lost: `true`, or is back: `false`)
   and `error`
+- `key(event)` does what a key stands for, for keys that are pressed on your own
+  controls
+- `text(page)`, `ratio(page)` and `document`, the PDF as opened by PDF.js
 - `destroy()` leaves the element as it was
 
 Pages are numbered as in the PDF. `open()` fails with an error whose `code` is
@@ -53,9 +85,41 @@ Pages are numbered as in the PDF. `open()` fails with an error whose `code` is
 | Drag or swipe | The page follows |
 | Double click, pinch, Ctrl and wheel | Zoom; dragging then moves the pages |
 | Arrow keys, Page Up and Down, Home, End | Turn pages, when the book has the focus |
+| Space, Page Up and Down, up and down arrows | Scroll, when all pages are below each other |
 | `+`, `-`, `0`, Escape | Zoom |
 
 People who ask their device for less movement see pages change without turning.
+
+## Links in the PDF
+
+Links to other pages turn the pages. Links to sites open a new window. Only
+`http`, `https`, `mailto` and `tel` are followed; scripts, files and programs
+that a PDF names are ignored.
+
+## Languages and themes
+
+A language is one file in `src/locales`: copy `en.ts` and list it in `index.ts`.
+A theme is one file in `src/themes`: copy `light.css` and list it in `reader.css`.
+A site can also set the same variables in its own styles:
+
+```css
+.fbk-reader[data-theme="sepia"] { --fbk-desk: #e4d8bf; --fbk-accent: #8a4b08; }
+```
+
+Variables that are not set keep the values of the light theme. Letters need a
+contrast of at least 4.5 to 1.
+
+## Content policy
+
+The viewer works with a strict `Content-Security-Policy`. It needs
+`script-src 'self' 'wasm-unsafe-eval'`, `style-src 'self'`, `worker-src 'self'`,
+`font-src 'self' data:`, `img-src 'self' blob:`, and in `connect-src` the
+address of the storage.
+
+## Printing
+
+The chosen pages are drawn at 150 dots per inch and then handed to the browser.
+A long book takes a while, and can be cancelled.
 
 ## Working on it
 

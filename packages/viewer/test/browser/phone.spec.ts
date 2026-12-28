@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
-import { freezeTurn, openBook, pages, seesPages, seesSpread, test } from '../support/book.ts';
+import { freezeTurn, openBook, openReader, pages, seesPages, seesSpread, test } from '../support/book.ts';
+import { makePdf } from '../support/pdf.ts';
 
 type Point = [x: number, y: number];
 
@@ -85,4 +86,21 @@ test.describe('fingers', () => {
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(100);
     await seesPages(page, [1]);
   });
+});
+
+test('the bar fits, and the side covers the book', async ({ page, site }) => {
+  await openReader(page, site, makePdf(pages(9), 0, [{ title: 'Middle', page: 5 }]));
+  await page.setViewportSize({ width: 320, height: 600 });
+  const bar = page.locator('.fbk-bar');
+  expect(await bar.evaluate((e) => [e.scrollWidth, ...[...e.querySelectorAll('.fbk-side > button, .fbk-pager > *')].map((b) => b.getBoundingClientRect().right)].every((x) => x <= 320))).toBe(true);
+  await page.getByRole('button', { name: 'More' }).tap();
+  await page.getByRole('button', { name: 'Zoom in' }).tap();
+  await expect.poll(() => page.evaluate(() => window.viewer.zoom)).toBe(1.5);
+  await page.getByRole('button', { name: 'Fit the page' }).tap();
+  await expect(page.getByRole('radio')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Pages and contents' }).tap();
+  expect((await page.locator('.fbk-sidebar').boundingBox())!.width).toBe(320);
+  await page.getByRole('button', { name: 'Page 4' }).tap();
+  await expect(page.locator('.fbk-sidebar')).toBeHidden();
+  await seesPages(page, [4]);
 });

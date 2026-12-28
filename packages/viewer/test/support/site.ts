@@ -27,6 +27,8 @@ export class Site {
   promised: number | null = null;
   trouble: Trouble = () => false;
   knowsRanges = true;
+  /** Content-Security-Policy of the page. */
+  policy: string | null = null;
   /** Sizes of the pages that are given with the link. */
   sizes: [number, number][] | null = null;
   readonly #servers = [this.#server(false), this.#server(true)];
@@ -47,6 +49,7 @@ export class Site {
     this.promised = null;
     this.trouble = () => false;
     this.sizes = null;
+    this.policy = null;
     this.knowsRanges = true;
   }
 
@@ -77,7 +80,9 @@ export class Site {
     }
     if (this.trouble(request, response)) return;
     const send = (type: string, body: string | Buffer): void => void response.writeHead(200, { 'Content-Type': type }).end(body);
-    if (!folder) return send('text/html', '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/dist/flipbook.css"><style>body { margin: 0; background: #888 } .book { height: 100vh }</style><div class="book" id="book"></div>');
+    if (!folder && this.policy) response.setHeader('Content-Security-Policy', this.policy);
+    if (name === 'site.css') return send('text/css', 'body { margin: 0; background: #888 } .book { height: 100vh }');
+    if (!folder) return send('text/html', '<!doctype html><html lang="en"><meta charset="utf-8"><title>A site</title><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/dist/flipbook.css"><link rel="stylesheet" href="/own/site.css"><div class="book" id="book"></div>');
     if (folder === 'dist') return send(TYPES[extname(name)] ?? 'application/octet-stream', await readFile(join(dist, name)));
     if (folder === 'source') {
       this.links++;
