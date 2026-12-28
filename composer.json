@@ -7,13 +7,36 @@
         "php": "^8.2",
         "ext-mbstring": "*",
         "ext-zlib": "*",
+        "illuminate/contracts": "^12.0 || ^13.0",
+        "illuminate/database": "^12.0 || ^13.0",
+        "illuminate/support": "^12.0 || ^13.0",
         "symfony/process": "^7.0 || ^8.0"
     },
     "require-dev": {
+        "orchestra/testbench": "^10.0 || ^11.0",
         "phpunit/phpunit": "^11.5 || ^12.0"
     },
-    "autoload": { "psr-4": { "FlipbookKit\\": "src/" } },
-    "autoload-dev": { "psr-4": { "FlipbookKit\\Tests\\": "tests/" } },
-    "scripts": { "test": "phpunit" },
-    "config": { "sort-packages": true }
+    "autoload": {
+        "psr-4": {
+            "FlipbookKit\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "FlipbookKit\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "FlipbookKit\\FlipbookServiceProvider"
+            ]
+        }
+    },
+    "config": {
+        "sort-packages": true
+    }
 }

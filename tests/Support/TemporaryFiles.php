@@ -11,7 +11,7 @@ trait TemporaryFiles
     /** @var list<string> */
     private array $files = [];
 
-    private function file(): string
+    protected function file(): string
     {
         return $this->files[] = sys_get_temp_dir().'/flipbook-test-'.bin2hex(random_bytes(6)).'.pdf';
     }

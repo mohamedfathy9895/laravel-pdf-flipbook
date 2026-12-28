@@ -3,5 +3,25 @@ services:
     build: docker
     volumes: [".:/app"]
     environment:
-      # Fail, rather than skip, when Poppler is missing.
+      # Fail, rather than skip, when Poppler or Ghostscript is missing.
       FLIPBOOK_REQUIRE_TOOLS: "1"
+      # sqlite, mysql, mariadb or pgsql. Start the servers with:
+      # docker compose up -d --wait mysql mariadb pgsql
+      FLIPBOOK_TEST_DB: "${FLIPBOOK_TEST_DB:-sqlite}"
+
+  # Test databases. They live in memory and are empty after a restart.
+  mysql:
+    image: mysql:8.4
+    environment: { MYSQL_DATABASE: flipbook, MYSQL_ROOT_PASSWORD: flipbook }
+    tmpfs: [/var/lib/mysql]
+    healthcheck: { test: ["CMD", "mysqladmin", "ping", "-h127.0.0.1", "-pflipbook"], interval: 3s, retries: 40 }
+  mariadb:
+    image: mariadb:11.4
+    environment: { MARIADB_DATABASE: flipbook, MARIADB_ROOT_PASSWORD: flipbook }
+    tmpfs: [/var/lib/mysql]
+    healthcheck: { test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"], interval: 3s, retries: 40 }
+  pgsql:
+    image: postgres:17
+    environment: { POSTGRES_DB: flipbook, POSTGRES_PASSWORD: flipbook }
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD", "pg_isready", "-h127.0.0.1", "-Upostgres"], interval: 3s, retries: 40 }
