@@ -29,6 +29,8 @@ use SensitiveParameter;
  */
 final class Publication extends Model
 {
+    use HasAddress;
+
     protected $table = 'flipbook_publications';
 
     protected $fillable = ['title', 'slug', 'direction', 'state'];
@@ -43,10 +45,6 @@ final class Publication extends Model
 
     protected static function booted(): void
     {
-        self::creating(function (self $publication): void {
-            $publication->slug = Slug::free($publication->slug ?? $publication->title, 'publication',
-                static fn (string $slug): bool => self::query()->where('slug', $slug)->exists());
-        });
         self::saving(static function (self $publication): void {
             if ($publication->state === PublicationState::Scheduled) {
                 throw new InvalidArgumentException('A publication is scheduled by publish() with a date.');
@@ -140,5 +138,15 @@ final class Publication extends Model
     public function hasPassword(#[SensitiveParameter] string $password): bool
     {
         return $this->password_hash !== null && password_verify($password, $this->password_hash);
+    }
+
+    protected function addressScope(): int
+    {
+        return 0;
+    }
+
+    protected static function redirectColumn(): string
+    {
+        return 'publication_id';
     }
 }

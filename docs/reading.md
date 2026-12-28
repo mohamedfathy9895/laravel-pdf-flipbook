@@ -33,6 +33,25 @@ PDF.js that are loaded only for PDFs that need them.
 The buttons speak the language of the application (`app()->getLocale()`), English
 or Arabic. Which way the pages turn belongs to each publication.
 
+## Addresses and search engines
+
+The name in the address comes from the title and stays when the title changes. In
+the settings it can be changed; every old address then leads straight to the new
+one (301), with the page number that may be in it. An old name is never given to
+something else, unless its publication or article is deleted.
+
+`/read/sitemap.xml` lists every publication and article that everybody can read,
+up to 50,000. Tell search engines about it in your `robots.txt`:
+
+```
+Sitemap: https://www.example.com/read/sitemap.xml
+```
+
+These pages also name their one address (`canonical`) and carry structured data
+([schema.org](https://schema.org) `PublicationIssue` and `Article`). Drafts,
+scheduled and private publications, and those with a password, are marked
+`noindex` and are not in the list.
+
 ## Changing the page
 
 ```

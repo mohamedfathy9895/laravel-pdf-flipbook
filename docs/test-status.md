@@ -127,6 +127,11 @@ browsers, also with a server that has no programs: a picture drawn from a page a
 one of the publisher's own; an article opened from another page of the site; the
 address while turning pages; deleting a publication; axe without errors.
 
+Tested addresses, on all four databases: names changed several times and back again,
+which leads to the newest in one step; names that belong to something else; that an
+old address tells nothing to people who may not read; the sitemap, canonical
+addresses and structured data, for every state.
+
 **Untested:** the list with thousands of publications of which a person may change
 only a few; the limit on guessing behind a real proxy, and with Redis or
 Memcached as the cache.

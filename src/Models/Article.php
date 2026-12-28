@@ -27,6 +27,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 final class Article extends Model
 {
+    use HasAddress;
+
     protected $table = 'flipbook_articles';
 
     protected $fillable = ['slug', 'title', 'section', 'author', 'excerpt', 'first_page', 'last_page'];
@@ -39,8 +41,6 @@ final class Article extends Model
     {
         self::creating(static function (self $article): void {
             $article->last_page ??= $article->first_page;
-            $article->slug = Slug::free($article->slug ?? $article->title, 'article', static fn (string $slug): bool => self::query()
-                ->where('publication_id', $article->publication_id)->where('slug', $slug)->exists());
         });
         self::deleted(static fn (self $article) => app(Pictures::class)->remove($article));
     }
@@ -64,5 +64,15 @@ final class Article extends Model
 
         // Another address for another picture, because browsers and other sites keep them.
         return $path === null ? null : route('flipbook.articles.file', ['article' => $this->id, 'file' => $file, 'v' => substr(sha1($path), 0, 8)]);
+    }
+
+    protected function addressScope(): int
+    {
+        return $this->publication_id;
+    }
+
+    protected static function redirectColumn(): string
+    {
+        return 'article_id';
     }
 }

@@ -29,6 +29,8 @@ final class PublicationController
         $scheduled = $request->input('state') === PublicationState::Scheduled->value;
         $input = $this->validator->make($request->all(), [
             'title' => 'sometimes|required|string|max:255',
+            // Old links go on leading here.
+            'slug' => ['bail', 'sometimes', 'required', 'string', 'max:255', new AddressRule($publication)],
             'direction' => 'sometimes|required|in:ltr,rtl',
             'state' => ['sometimes', 'required', Rule::enum(PublicationState::class)],
             // With its time zone, because the publisher may live in another one than the server.
@@ -43,6 +45,9 @@ final class PublicationController
         ])->validate();
 
         $publication->fill(array_intersect_key($input, ['title' => 1, 'direction' => 1]));
+        if (isset($input['slug'])) {
+            $publication->slug = $publication::cleanSlug($input['slug']);
+        }
         if (isset($input['state'])) {
             $at = isset($input['published_at']) ? CarbonImmutable::parse($input['published_at']) : null;
             match (PublicationState::from($input['state'])) {

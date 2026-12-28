@@ -39,6 +39,8 @@ return [
     'edit' => [
         'heading' => 'Settings',
         'address' => 'Address:',
+        'slug' => 'Name in the address',
+        'slug_about' => 'Old links go on working after a change.',
         'state' => 'Who can read it',
         'about' => [
             'draft' => 'Only publishers.',
@@ -86,6 +88,7 @@ return [
         'no_picture' => 'Saved, but without the new picture. Please try that again.',
         'wrong' => [
             'title' => 'Please enter a title of at most 255 characters.',
+            'slug' => 'Please choose another name: this one is empty, or leads to something else.',
             'section' => 'Please enter at most 255 characters.',
             'author' => 'Please enter at most 255 characters.',
             'first_page' => 'Please enter a page of this publication.',
@@ -105,6 +108,7 @@ return [
         'saved' => 'Saved.',
         'wrong' => [
             'title' => 'Please enter a title of at most 255 characters.',
+            'slug' => 'Please choose another name: this one is empty, or leads to something else.',
             'scheduled' => 'Please choose a date in the future.',
             'published' => 'Please choose a date in the past, or choose "Scheduled".',
             'password' => 'Please use at least 6 characters. Very long passwords are not possible.',

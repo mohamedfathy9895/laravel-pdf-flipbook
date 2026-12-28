@@ -87,6 +87,17 @@ return new class extends Migration
             $table->unique(['publication_id', 'slug']);
         });
 
+        // Names that publications and articles had, which still lead to them.
+        Schema::create('flipbook_redirects', function (Blueprint $table) {
+            $table->id();
+            // 0 for publications, or the publication of an article.
+            $table->unsignedBigInteger('scope');
+            $table->string('slug');
+            $table->foreignId('publication_id')->constrained('flipbook_publications')->cascadeOnDelete();
+            $table->foreignId('article_id')->nullable()->constrained('flipbook_articles')->cascadeOnDelete();
+            $table->unique(['scope', 'slug']);
+        });
+
         // When cron and the queue worker last ran, and the lock of the cron command.
         Schema::create('flipbook_tasks', function (Blueprint $table) {
             $table->string('name', 40)->primary();
@@ -99,6 +110,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('flipbook_tasks');
+        Schema::dropIfExists('flipbook_redirects');
         Schema::dropIfExists('flipbook_articles');
         Schema::dropIfExists('flipbook_pages');
         Schema::dropIfExists('flipbook_versions');

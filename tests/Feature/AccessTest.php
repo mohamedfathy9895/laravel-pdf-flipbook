@@ -66,6 +66,9 @@ final class AccessTest extends ProcessingTestCase
                 if (! $may) {
                     $page->assertDontSee("versions/{$version->id}", false)->assertDontSee('First article')->assertDontSee('Secret excerpt');
                 }
+                self::assertSame($public, str_contains((string) $page->getContent(), 'ld+json')
+                    && str_contains((string) $page->getContent(), 'rel="canonical"'), "$who: search engines");
+                self::assertSame($public ? 2 : 0, substr_count($this->get('/read/sitemap.xml')->assertOk()->streamedContent(), '<loc>'));
                 self::assertSame($public, str_contains((string) $page->getContent(), 'og:'), "$who: preview");
                 if ($may || $asked) {
                     self::assertSame($public ? null : 'noindex', $page->headers->get('X-Robots-Tag'));
@@ -84,7 +87,7 @@ final class AccessTest extends ProcessingTestCase
             'publications.show', 'publications.update', 'publications.destroy', 'publications.articles',
             'articles.index', 'articles.store', 'articles.update', 'articles.destroy', 'articles.picture'];
         // Those of filesOf(), the page itself, and "check", which needs a signature.
-        $readers = ['source', 'text', 'files', 'read', 'unlock', 'article', 'article.unlock', 'articles.file', 'check'];
+        $readers = ['source', 'text', 'files', 'read', 'unlock', 'article', 'article.unlock', 'sitemap', 'articles.file', 'check'];
         $names = collect(Route::getRoutes()->getRoutes())->map(static fn ($route): string => (string) $route->getName())
             ->filter(static fn (string $name): bool => str_starts_with($name, 'flipbook.'))
             ->map(static fn (string $name): string => substr($name, 9))->sort()->values()->all();

@@ -7,6 +7,7 @@ use FlipbookKit\Http\DashboardController;
 use FlipbookKit\Http\FileController;
 use FlipbookKit\Http\PageController;
 use FlipbookKit\Http\PublicationController;
+use FlipbookKit\Http\SitemapController;
 use FlipbookKit\Http\UploadController;
 use FlipbookKit\Http\VersionController;
 use Illuminate\Support\Facades\Route;
@@ -56,6 +57,7 @@ Route::middleware((array) config('flipbook.routes.middleware'))
     ->prefix((string) config('flipbook.routes.reader', 'read'))
     ->name('flipbook.')
     ->group(function (): void {
+        Route::get('sitemap.xml', SitemapController::class)->name('sitemap');
         Route::get('{publication}', [PageController::class, 'read'])->name('read');
         Route::post('{publication}', [PageController::class, 'unlock'])->name('unlock');
         Route::get('{publication}/{article}', [PageController::class, 'read'])->name('article');

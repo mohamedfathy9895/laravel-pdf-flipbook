@@ -84,7 +84,9 @@ for (const kind of ['local', 'bare'] as Kind[]) {
     }));
     await page.locator('input[type=file]').setInputFiles({ name: 'p.png', mimeType: 'image/png', buffer: png });
     await page.getByLabel('Title').fill('Up the Nile');
+    await page.getByLabel('Name in the address').fill('up-the-nile');
     await save(page);
+    await expect(page.getByRole('link', { name: 'Read it: Up the Nile' })).toHaveAttribute('href', `${address}/up-the-nile`);
     const now = await (await page.request.get(read)).text();
     const other = /property="og:image" content="([^"]+)"/.exec(now)![1]!;
     expect(other).not.toBe(picture);

@@ -30,6 +30,12 @@
                 <input type="text" id="title" name="title" maxlength="255" dir="auto" required aria-describedby="title-error">
                 <p id="title-error" class="error" hidden></p>
             </div>
+            <div class="field">
+                <label for="slug">{{ __('flipbook::pages.edit.slug') }}</label>
+                <input type="text" id="slug" name="slug" maxlength="200" dir="auto" autocapitalize="off" spellcheck="false" required aria-describedby="slug-about slug-error">
+                <small id="slug-about">{{ __('flipbook::pages.edit.slug_about') }}</small>
+                <p id="slug-error" class="error" hidden></p>
+            </div>
             <fieldset class="field">
                 <legend>{{ __('flipbook::pages.publish.direction') }}</legend>
                 @foreach (['ltr', 'rtl'] as $value)

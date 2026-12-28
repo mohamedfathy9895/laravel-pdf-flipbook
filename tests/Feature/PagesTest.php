@@ -41,7 +41,7 @@ final class PagesTest extends ProcessingTestCase
             'download' => "http://localhost/flipbook/versions/{$version->id}/files/document.pdf?download=1",
         ], $options);
         $this->get($options['source'])->assertOk();
-        self::assertDoesNotMatchRegularExpression('~<script(?![^>]*\ssrc=)|<style|\sstyle=|\son\w+=~', (string) $page->getContent(), 'a strict content policy allows nothing inside the page');
+        self::assertDoesNotMatchRegularExpression('~<script(?![^>]*\ssrc=| type="application/ld)|<style|\sstyle=|\son\w+=~', (string) $page->getContent(), 'a strict content policy allows nothing inside the page');
         preg_match_all('~(?:src|href)="http://localhost/(vendor/flipbook/[^?"]+)\?v=[0-9a-f]+"~', (string) $page->getContent(), $m);
         self::assertSame(['vendor/flipbook/pages.css', 'vendor/flipbook/flipbook.css', 'vendor/flipbook/read.js'], $m[1]);
     }

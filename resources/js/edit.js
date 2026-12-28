@@ -4,11 +4,11 @@ const [{ send }, { explain, mark: markFields }] = await Promise.all(['uploader',
 
 const form = document.querySelector('form');
 const { url, publication, words } = JSON.parse(form.dataset.flipbook);
-const { title, direction, state, date, password, open, fields } = form.elements;
+const { title, slug, direction, state, date, password, open, fields } = form.elements;
 const find = (id) => document.getElementById(id);
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 /** The names of the server, and our fields. */
-const FIELDS = { title, published_at: date, password };
+const FIELDS = { title, slug, published_at: date, password };
 /** As it is on the server. */
 let saved;
 
@@ -22,6 +22,9 @@ function toField(time) {
 function fill(now) {
   saved = now;
   title.value = now.title;
+  slug.value = now.slug;
+  const address = document.querySelector('.address');
+  if (address) Object.assign(address, { href: now.url, textContent: decodeURI(now.url) });
   document.querySelector('h1').textContent = now.title;
   direction.value = now.direction;
   state.value = now.state;
@@ -49,6 +52,7 @@ function follow() {
 function changes() {
   const given = {};
   if (title.value.trim() !== saved.title) given.title = title.value.trim();
+  if (slug.value.trim() !== saved.slug) given.slug = slug.value.trim();
   if (direction.value !== saved.direction) given.direction = direction.value;
   const dated = !find('dated').hidden && date.value !== '' && date.value !== toField(saved.published_at);
   if (state.value !== saved.state || dated) {

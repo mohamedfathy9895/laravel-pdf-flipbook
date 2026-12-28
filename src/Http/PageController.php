@@ -27,16 +27,20 @@ final class PageController
         private readonly Repository $config,
     ) {}
 
-    public function read(Request $request, string $publication, ?string $article = null): Response
+    public function read(Request $request, string $publication, ?string $article = null): Response|RedirectResponse
     {
-        $version = $this->online($publication);
+        [$given, $version] = [$publication, $this->online($publication)];
+        $publication = $version->publication;
         if ($this->access->needsPassword($request, $version)) {
-            return $this->askPassword($version->publication);
+            return $this->askPassword($publication);
         }
         abort_unless($this->access->mayRead($request, $version), 404);
-        $publication = $version->publication;
+        $name = $article;
+        $article = $name === null ? null : Article::findByAddress($name, $publication->id)?->setRelation('publication', $publication) ?? abort(404);
+        if ($given !== $publication->slug || $name !== $article?->slug) {
+            return $this->moved($request, $article?->url() ?? $publication->url());
+        }
         $articles = $publication->articles()->get()->each->setRelation('publication', $publication);
-        $article = $article === null ? null : $articles->firstWhere('slug', $article) ?? abort(404);
         $reader = (array) $this->config->get('flipbook.reader');
         $address = fn (string $name, array $more): string => $this->urls->route("flipbook.$name", ['version' => $version->id] + $more);
 
@@ -93,6 +97,15 @@ final class PageController
         return $list;
     }
 
+    /** To the address of today, with the page number that may be in the old one. */
+    private function moved(Request $request, string $url): RedirectResponse
+    {
+        $query = $request->getQueryString();
+
+        // Not kept by browsers, because the old name may come back one day.
+        return new RedirectResponse($url.($query === null ? '' : "?$query"), 301, ['Cache-Control' => 'no-cache']);
+    }
+
     /** The answer to the form that asks for the password. */
     public function unlock(Request $request, string $publication): Response|RedirectResponse
     {
@@ -112,7 +125,9 @@ final class PageController
 
     private function online(string $slug): Version
     {
-        return Publication::query()->where('slug', $slug)->first()?->currentVersion ?? abort(404);
+        $publication = Publication::findByAddress($slug);
+
+        return $publication?->currentVersion?->setRelation('publication', $publication) ?? abort(404);
     }
 
     /** @param false|int|null $result null at first, false after a wrong password, or the seconds to wait */

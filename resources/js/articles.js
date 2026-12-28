@@ -6,8 +6,8 @@ const [{ send }, { drawPage, shrink }, { explain, make, mark }] = await Promise.
 
 const form = document.querySelector('form');
 const { url, publication, version, pages, articles, words } = JSON.parse(form.dataset.flipbook);
-const { title, section, author, first_page, last_page, excerpt, picture, file, fields } = form.elements;
-const FIELDS = { title, section, author, first_page, last_page, excerpt, image: file };
+const { title, slug, section, author, first_page, last_page, excerpt, picture, file, fields } = form.elements;
+const FIELDS = { title, slug, section, author, first_page, last_page, excerpt, image: file };
 const find = (id) => document.getElementById(id);
 const status = find('status');
 /** The one being changed, or null for a new one. */
@@ -37,10 +37,12 @@ function list() {
 function edit(article) {
   current = article;
   form.reset();
-  for (const name of ['title', 'section', 'author', 'first_page', 'last_page', 'excerpt']) form.elements[name].value = article?.[name] ?? '';
+  for (const name of ['title', 'slug', 'section', 'author', 'first_page', 'last_page', 'excerpt']) form.elements[name].value = article?.[name] ?? '';
   find('editing').textContent = article ? words.change : words.new;
   find('keep').hidden = !article?.image;
   find('stop').hidden = !article;
+  // A new one gets its address from its title.
+  find('addressed').hidden = !article;
   picture.value = article ? (article.image ? 'keep' : 'none') : 'page';
   status.textContent = '';
   mark(FIELDS, {}, () => '');
@@ -91,6 +93,7 @@ form.addEventListener('submit', async (event) => {
   let message = words.saved;
   try {
     const given = Object.fromEntries(['title', 'section', 'author', 'excerpt', 'first_page', 'last_page'].map((name) => [name, form.elements[name].value.trim() || null]));
+    if (current && slug.value.trim() !== current.slug) given.slug = slug.value.trim();
     let saved = await send({ url }, current ? 'PATCH' : 'POST', current ? `articles/${current.id}` : `publications/${publication}/articles`, given);
     try {
       const image = await newPicture(saved.first_page);

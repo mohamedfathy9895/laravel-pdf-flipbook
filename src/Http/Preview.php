@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace FlipbookKit\Http;
 
+use Carbon\CarbonImmutable;
 use FlipbookKit\Models\Article;
+use FlipbookKit\Models\Publication;
 use FlipbookKit\Models\Version;
 
 /** What other sites show of a link, from tags in the page: see resources/views/preview.blade.php. */
@@ -20,6 +22,8 @@ final class Preview
         public readonly bool $wide,
         public readonly ?string $author,
         public readonly bool $article,
+        /** @var array<string, mixed> for search engines: https://schema.org */
+        public readonly array $data,
     ) {}
 
     public static function of(Version $version, ?Article $article): self
@@ -39,6 +43,26 @@ final class Preview
             $own !== null ? $article->share_path !== null : $version->share_path !== null,
             $article?->author,
             $article !== null,
+            self::data($publication, $article, $image),
         );
+    }
+
+    /** @return array<string, mixed> */
+    private static function data(Publication $publication, ?Article $article, ?string $image): array
+    {
+        $date = static fn (int $time): string => CarbonImmutable::createFromTimestampUTC($time)->toIso8601ZuluString();
+        $publisher = ['@type' => 'Organization', 'name' => (string) (config('flipbook.reader.name') ?: config('app.name')), 'url' => url('/')];
+        $issue = ['@type' => 'PublicationIssue', 'name' => $publication->title, 'url' => $publication->url()];
+        $common = array_filter(['image' => $image, 'datePublished' => $date((int) $publication->published_at), 'publisher' => $publisher]);
+        if ($article === null) {
+            return ['@context' => 'https://schema.org'] + $issue + $common;
+        }
+
+        return ['@context' => 'https://schema.org', '@type' => 'Article'] + array_filter([
+            'headline' => $article->title, 'url' => $article->url(), 'mainEntityOfPage' => $article->url(),
+            'description' => $article->excerpt, 'articleSection' => $article->section,
+            'author' => $article->author === null ? null : ['@type' => 'Person', 'name' => $article->author],
+            'pageStart' => $article->first_page, 'pageEnd' => $article->last_page,
+        ]) + $common + ['dateModified' => $date(max((int) $publication->published_at, $article->updated_at->getTimestamp())), 'isPartOf' => $issue];
     }
 }

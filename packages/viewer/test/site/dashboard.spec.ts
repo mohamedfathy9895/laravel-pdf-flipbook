@@ -104,6 +104,24 @@ test('a title is needed, and a date that is half filled in is not lost', async (
   await expect(page.getByRole('heading')).toHaveText('Whole');
 });
 
+test('an address is changed, and the old one still leads there', async ({ page }) => {
+  const [one, two] = [`one-${Date.now()}-${Math.floor(Math.random() * 1e6)}`, `two-${Date.now()}-${Math.floor(Math.random() * 1e6)}`];
+  const address = await publish(page, 'local', pdf, one);
+  await page.getByRole('link', { name: 'Settings' }).click();
+  const name = page.getByLabel('Name in the address');
+  await expect(name).toHaveValue(one);
+  await name.fill('???');
+  await save(page, 'Not saved. Please check the marked fields.');
+  await expect(name).toHaveAccessibleDescription(/Please choose another name/);
+  await name.fill(two);
+  await save(page);
+  const link = page.getByRole('link', { name: `/read/${two}` });
+  await expect(link).toHaveAttribute('href', `${origins.local}/read/${two}`);
+  await page.goto(`${address}?page=2`);
+  await expect(page).toHaveURL(`${origins.local}/read/${two}?page=2`);
+  await expect(page.getByRole('button', { name: 'Previous page' })).toBeVisible();
+});
+
 test('a change is not saved for somebody who has been signed out', async ({ page }) => {
   await publish(page, 'local', pdf, 'Signed out');
   await page.getByRole('link', { name: 'Settings' }).click();

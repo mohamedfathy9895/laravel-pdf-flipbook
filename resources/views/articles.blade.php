@@ -29,6 +29,12 @@
                     <p id="{{ $name }}-error" class="error" hidden></p>
                 </div>
             @endforeach
+            <div class="field" id="addressed" hidden>
+                <label for="slug">{{ __('flipbook::pages.edit.slug') }}</label>
+                <input type="text" id="slug" name="slug" maxlength="200" dir="auto" autocapitalize="off" spellcheck="false" aria-describedby="slug-about slug-error">
+                <small id="slug-about">{{ __('flipbook::pages.edit.slug_about') }}</small>
+                <p id="slug-error" class="error" hidden></p>
+            </div>
             <datalist id="sections"></datalist>
             <div class="pair">
                 @foreach (['first_page', 'last_page'] as $name)

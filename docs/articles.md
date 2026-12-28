@@ -9,7 +9,7 @@ Publishers add articles in the dashboard: open a publication, then "Articles".
 
 | | |
 |---|---|
-| Title | Also makes the address. The address stays when the title changes |
+| Title | Also makes the address. The address stays when the title changes; it can be changed by itself, and old links go on working |
 | Section, author | Optional |
 | First and last page | As numbered in the PDF |
 | Short text | Optional, and never taken from the PDF |
@@ -55,7 +55,7 @@ Below `/flipbook`, for publishers, in JSON:
 |---|---|
 | `GET publications/{id}/articles.json` | All articles of a publication |
 | `POST publications/{id}/articles` | A new one: `title`, `first_page`, `last_page`, `section`, `author`, `excerpt` |
-| `PATCH articles/{id}` | Changes only what is given |
+| `PATCH articles/{id}` | Changes only what is given. Also `slug`, the name in the address |
 | `DELETE articles/{id}` | |
 | `POST articles/{id}/image` | A JPEG named `image`, up to 5 MB. Without it the picture is removed |
 | `DELETE publications/{id}` | The whole publication with its files, for good |

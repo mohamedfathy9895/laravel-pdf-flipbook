@@ -164,7 +164,7 @@ final class ArticleTest extends ProcessingTestCase
         $page = $this->amal()->get("/flipbook/publications/{$version->publication_id}/articles")->assertOk()->assertDontSee('flipbook::');
         $options = $this->given($page->getContent());
         self::assertSame([$version->id, 10, 'Nile'], [$options['version'], $options['pages'], $options['articles'][0]['title']]);
-        self::assertDoesNotMatchRegularExpression('~<script(?![^>]*\ssrc=)|<style|\sstyle=|\son\w+=~', (string) $page->getContent());
+        self::assertDoesNotMatchRegularExpression('~<script(?![^>]*\ssrc=| type="application/ld)|<style|\sstyle=|\son\w+=~', (string) $page->getContent());
     }
 
     private function amal(): self

@@ -43,7 +43,11 @@ final class ArticleController
     public function update(Request $request, int $article): JsonResponse
     {
         $article = $this->article($request, $article);
-        $article->fill($this->input($request, $article->publication, $article))->save();
+        $input = $this->input($request, $article->publication, $article);
+        if (isset($input['slug'])) {
+            $input['slug'] = Article::cleanSlug($input['slug']);
+        }
+        $article->fill($input)->save();
 
         return new JsonResponse(self::describe($article));
     }
@@ -108,6 +112,8 @@ final class ArticleController
         $last = ($publication->currentVersion ?? $publication->latestVersion)?->page_count ?? 1_000_000;
         $input = $this->validator->make($request->all(), [
             'title' => "$rule|string|max:255",
+            // A new article gets its address from its title. Later, old links go on leading here.
+            'slug' => $article === null ? 'prohibited' : ['bail', 'sometimes', 'required', 'string', 'max:255', new AddressRule($article)],
             'section' => 'nullable|string|max:255',
             'author' => 'nullable|string|max:255',
             'excerpt' => 'nullable|string|max:1000',

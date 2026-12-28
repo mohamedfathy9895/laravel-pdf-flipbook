@@ -73,6 +73,7 @@ Or by `PATCH /flipbook/publications/{id}`, which changes only what is given:
 | Field | |
 |---|---|
 | `title`, `direction` | |
+| `slug` | The name in the address. Old links go on working |
 | `state` | One of the four above |
 | `published_at` | With its time zone: `2027-03-01T10:00:00+02:00`. Needed for `scheduled`, where it must be in the future. For `published` it may be in the past |
 | `password` | 6 characters or more, and at most 72 bytes. Empty takes it away |

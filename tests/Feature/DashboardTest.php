@@ -119,7 +119,7 @@ final class DashboardTest extends ProcessingTestCase
         $version->publication->protectWith('open sesame')->save();
         $page = $this->see("/flipbook/publications/{$version->publication_id}/edit")->assertOk()
             ->assertSee('العدد &lt;1&gt;', false)->assertSee('http://localhost/read/العدد-1');
-        self::assertDoesNotMatchRegularExpression('~<script(?![^>]*\ssrc=)|<style|\sstyle=|\son\w+=~', (string) $page->getContent());
+        self::assertDoesNotMatchRegularExpression('~<script(?![^>]*\ssrc=| type="application/ld)|<style|\sstyle=|\son\w+=~', (string) $page->getContent());
         preg_match('~data-flipbook="([^"]*)"~', (string) $page->getContent(), $m);
         $options = json_decode(html_entity_decode($m[1], ENT_QUOTES), true, flags: JSON_THROW_ON_ERROR);
         self::assertSame('http://localhost/flipbook', $options['url']);
