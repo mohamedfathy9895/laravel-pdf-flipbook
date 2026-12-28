@@ -70,6 +70,8 @@ $app->make('router')->aliasMiddleware('sign-in', $signIn);
 config(['flipbook.routes' => ['prefix' => 'flipbook', 'reader' => 'read', 'middleware' => ['web', 'sign-in']]]);
 $app->register(FlipbookServiceProvider::class);
 Route::middleware('web')->get('/', static fn (): string => 'The page with the form.');
+Route::middleware(['web', 'sign-in'])->get('/highlights/{slug}', static fn (string $slug): string => '<!DOCTYPE html><html lang="en"><title>Home</title><link rel="stylesheet" href="/vendor/flipbook/highlights.css"><main><h1>Home</h1>'
+    .Illuminate\Support\Facades\Blade::render('<x-flipbook-highlights :publication="$slug" heading="In this issue" />', ['slug' => $slug]).'</main></html>');
 Gate::define(Access::PUBLISH, static fn (GenericUser $user): bool => true);
 
 if (getenv('SITE_COMMANDS')) {

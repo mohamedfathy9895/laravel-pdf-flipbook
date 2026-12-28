@@ -7,6 +7,7 @@ namespace FlipbookKit\Http;
 use FlipbookKit\Models\Publication;
 use FlipbookKit\Models\PublicationState;
 use FlipbookKit\Models\Version;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Http\Request;
 
@@ -46,6 +47,25 @@ final class Access
     {
         return $version->publication?->password_hash !== null && ! $this->mayRead($request, $version)
             && $version->publication->current_version_id === $version->id && $this->isOpen($request, $version->publication);
+    }
+
+    /** Whether this person may read the publication as it is online. */
+    public function mayReadNow(Request $request, Publication $publication): bool
+    {
+        return $publication->currentVersion !== null && $this->mayRead($request, $publication->currentVersion);
+    }
+
+    /** For the pages and requests of publishers. People who are not signed in are led to the page for that. */
+    public function published(Request $request, int $id): Publication
+    {
+        if ($request->user() === null) {
+            throw new AuthenticationException;
+        }
+        $publication = Publication::query()->find($id);
+        // The same answer for "not there" and "not yours".
+        abort_unless($publication !== null && $this->mayPublish($request, $publication), 404);
+
+        return $publication;
     }
 
     /** The name under which uploads of the signed-in person are kept. */

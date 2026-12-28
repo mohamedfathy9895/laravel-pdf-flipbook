@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlipbookKit\Http;
 
+use FlipbookKit\Models\Article;
 use FlipbookKit\Models\Publication;
 use FlipbookKit\Models\Version;
 use Illuminate\Contracts\Config\Repository;
@@ -26,7 +27,7 @@ final class PageController
         private readonly Repository $config,
     ) {}
 
-    public function read(Request $request, string $publication): Response
+    public function read(Request $request, string $publication, ?string $article = null): Response
     {
         $version = $this->online($publication);
         if ($this->access->needsPassword($request, $version)) {
@@ -34,11 +35,17 @@ final class PageController
         }
         abort_unless($this->access->mayRead($request, $version), 404);
         $publication = $version->publication;
+        $articles = $publication->articles()->get()->each->setRelation('publication', $publication);
+        $article = $article === null ? null : $articles->firstWhere('slug', $article) ?? abort(404);
         $reader = (array) $this->config->get('flipbook.reader');
         $address = fn (string $name, array $more): string => $this->urls->route("flipbook.$name", ['version' => $version->id] + $more);
 
         return $this->answer($publication, $this->views->make('flipbook::read', [
             'publication' => $publication,
+            'title' => $article === null ? $publication->title : "{$article->title} - {$publication->title}",
+            'heading' => $article->title ?? $publication->title,
+            // Only what everybody may read is shown to other sites.
+            'preview' => $publication->isPublic() ? Preview::of($version, $article) : null,
             'assets' => $this->assets,
             // For read() of the viewer: see docs/viewer.md.
             'options' => [
@@ -46,6 +53,7 @@ final class PageController
                 // Null when the server has no text: the browser then reads it from the PDF.
                 'text' => $version->text_source === null ? null : str_replace('/0/', '/{page}/', $address('text', ['number' => 0])),
                 'title' => $publication->title,
+                'page' => $article->first_page ?? 1,
                 'direction' => $publication->direction,
                 'language' => str_replace('_', '-', app()->getLocale()),
                 'theme' => $reader['theme'] ?? 'auto',
@@ -56,8 +64,33 @@ final class PageController
                 'print' => (bool) ($reader['print'] ?? true),
                 'download' => ($reader['download'] ?? true)
                     ? $address('files', ['file' => 'document.pdf', 'download' => 1]) : false,
-            ],
+            ] + ($articles->isEmpty() ? [] : ['contents' => $this->contents($articles)]),
         ]));
+    }
+
+    /**
+     * The table of contents of the viewer. Articles of one section that follow
+     * each other stand below its name.
+     *
+     * @param  iterable<Article>  $articles
+     * @return list<array<string, mixed>>
+     */
+    private function contents(iterable $articles): array
+    {
+        $list = [];
+        foreach ($articles as $article) {
+            $entry = ['title' => $article->title, 'page' => $article->first_page];
+            $last = array_key_last($list);
+            if ($article->section === null) {
+                $list[] = $entry;
+            } elseif ($last !== null && isset($list[$last]['items']) && $list[$last]['title'] === $article->section) {
+                $list[$last]['items'][] = $entry;
+            } else {
+                $list[] = ['title' => $article->section, 'page' => $article->first_page, 'items' => [$entry]];
+            }
+        }
+
+        return $list;
     }
 
     /** The answer to the form that asks for the password. */

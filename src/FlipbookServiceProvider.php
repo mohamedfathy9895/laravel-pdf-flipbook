@@ -22,6 +22,7 @@ use FlipbookKit\Processing\Steps;
 use FlipbookKit\Processing\TaskLog;
 use FlipbookKit\Storage\VersionFiles;
 use FlipbookKit\Uploads\Uploads;
+use FlipbookKit\View\Highlights;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Bus\Dispatcher as Bus;
 use Illuminate\Contracts\Console\Kernel;
@@ -98,6 +99,7 @@ final class FlipbookServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
         $this->loadTranslationsFrom(__DIR__.'/../lang', 'flipbook');
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'flipbook');
+        $this->callAfterResolving('blade.compiler', static fn ($blade) => $blade->component(Highlights::class, 'flipbook-highlights'));
         $this->loadRoutesFrom(__DIR__.'/../routes/flipbook.php');
 
         $this->app->make('events')->listen(Looping::class, $this->noteWorker(...));

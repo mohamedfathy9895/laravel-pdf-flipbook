@@ -11,7 +11,10 @@
 </head>
 <body class="publishing">
 <main>
-    <nav><a href="{{ route('flipbook.dashboard') }}">{{ __('flipbook::pages.dashboard.heading') }}</a></nav>
+    <nav>
+        <a href="{{ route('flipbook.dashboard') }}">{{ __('flipbook::pages.dashboard.heading') }}</a>
+        <a href="{{ route('flipbook.publications.articles', $publication->id) }}">{{ __('flipbook::pages.articles.heading') }}</a>
+    </nav>
     <h1 dir="auto">{{ $publication->title }}</h1>
     @if ($work !== null)
         <p class="work">{{ $work['text'] }} <a href="{{ $work['url'] }}">{{ $work['action'] }}</a></p>
@@ -56,7 +59,10 @@
                 <p id="password-error" class="error" hidden></p>
                 <label class="choice" id="protected" hidden><input type="checkbox" name="open"> {{ __('flipbook::pages.edit.open') }}</label>
             </div>
-            <button type="submit">{{ __('flipbook::pages.edit.save') }}</button>
+            <div class="buttons">
+                <button type="submit">{{ __('flipbook::pages.edit.save') }}</button>
+                <button type="button" id="delete" class="plain">{{ __('flipbook::pages.edit.delete') }}</button>
+            </div>
         </fieldset>
         <p id="status" role="status"></p>
     </form>

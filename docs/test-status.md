@@ -120,6 +120,13 @@ date, a password and is published, by a publisher in another time zone than the
 server; mistakes and a lost sign-in; English and Arabic; 320 pixels wide; axe
 without errors.
 
+Tested articles, on all four databases: making, changing and deleting them; previews
+in the page itself, without scripts; pictures; the list for other pages, which shows
+only what the visitor can open; every state on the routes of articles. In the three
+browsers, also with a server that has no programs: a picture drawn from a page and
+one of the publisher's own; an article opened from another page of the site; the
+address while turning pages; deleting a publication; axe without errors.
+
 **Untested:** the list with thousands of publications of which a person may change
 only a few; the limit on guessing behind a real proxy, and with Redis or
 Memcached as the cache.

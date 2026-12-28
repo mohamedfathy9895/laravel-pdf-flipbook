@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace FlipbookKit\Models;
 
 use DateTimeInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
-use Illuminate\Support\Str;
 use InvalidArgumentException;
 use SensitiveParameter;
 
@@ -44,7 +44,8 @@ final class Publication extends Model
     protected static function booted(): void
     {
         self::creating(function (self $publication): void {
-            $publication->slug = self::freeSlug($publication->slug ?? $publication->title);
+            $publication->slug = Slug::free($publication->slug ?? $publication->title, 'publication',
+                static fn (string $slug): bool => self::query()->where('slug', $slug)->exists());
         });
         self::saving(static function (self $publication): void {
             if ($publication->state === PublicationState::Scheduled) {
@@ -56,6 +57,7 @@ final class Publication extends Model
         });
         // One by one, because the database would leave their files behind.
         self::deleting(function (self $publication): void {
+            $publication->articles()->get()->each->delete();
             $publication->versions()->get()->each->delete();
         });
     }
@@ -64,6 +66,12 @@ final class Publication extends Model
     public function versions(): HasMany
     {
         return $this->hasMany(Version::class);
+    }
+
+    /** @return HasMany<Article, $this> in the order of the pages */
+    public function articles(): HasMany
+    {
+        return $this->hasMany(Article::class)->orderBy('first_page')->orderBy('id');
     }
 
     /** @return BelongsTo<Version, $this> */
@@ -92,6 +100,23 @@ final class Publication extends Model
     }
 
     /**
+     * Those that everybody may read now: the same as isPublic(), and online.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopePublic(Builder $query): void
+    {
+        $query->where('state', PublicationState::Published->value)->where('published_at', '<=', now()->getTimestamp())
+            ->whereNull('password_hash')->whereNotNull('current_version_id');
+    }
+
+    /** The address for readers. */
+    public function url(): string
+    {
+        return route('flipbook.read', $this->slug);
+    }
+
+    /**
      * Save it afterwards. Without a date it is published now, unless it was
      * published before: then it keeps its date.
      */
@@ -115,17 +140,5 @@ final class Publication extends Model
     public function hasPassword(#[SensitiveParameter] string $password): bool
     {
         return $this->password_hash !== null && password_verify($password, $this->password_hash);
-    }
-
-    /** Keeps Arabic and other letters, which browsers show as they are. */
-    private static function freeSlug(string $from): string
-    {
-        $base = Str::limit(Str::slug($from, language: null), 200, '');
-        $base = $base !== '' ? $base : 'publication';
-        for ($slug = $base, $i = 2; self::query()->where('slug', $slug)->exists(); $i++) {
-            $slug = "$base-$i";
-        }
-
-        return $slug;
     }
 }

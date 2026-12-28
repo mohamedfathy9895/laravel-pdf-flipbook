@@ -16,7 +16,7 @@ use FlipbookKit\Models\Page;
 use FlipbookKit\Models\Publication;
 use FlipbookKit\Models\Version;
 use FlipbookKit\Models\VersionStatus;
-use Illuminate\Contracts\Filesystem\Factory;
+use FlipbookKit\Storage\Pictures;
 use InvalidArgumentException;
 
 /**
@@ -31,12 +31,8 @@ final class BrowserSupplied
 {
     private const MAX_WORDS = 20_000;
 
-    private const MAX_COVER_BYTES = 5 * 1024 * 1024;
-
-    private const MAX_COVER_SIDE = 3000;
-
     public function __construct(
-        private readonly Factory $disks,
+        private readonly Pictures $pictures,
         private readonly PdfInspector $inspector,
         private readonly PageCounter $counter,
         private readonly PopplerExtractor $extractor,
@@ -125,32 +121,11 @@ final class BrowserSupplied
     /** @param string $jpeg the content of the image */
     public function cover(Version $version, string $jpeg): bool
     {
-        $size = strlen($jpeg) > self::MAX_COVER_BYTES ? false : @getimagesizefromstring($jpeg);
-        if ($size === false || $size[2] !== IMAGETYPE_JPEG || max($size[0], $size[1]) > self::MAX_COVER_SIDE) {
-            throw new InvalidArgumentException('The cover must be a JPEG of at most 5 MB and 3000 pixels a side.');
-        }
         if (! in_array('cover', $this->wanted($version), true)) {
             return false;
         }
-
-        $disk = $this->disks->disk($version->disk);
-        $folder = new WorkFolder;
-        try {
-            file_put_contents($file = $folder->path('cover.jpg'), $jpeg);
-            $changes = [];
-            if (ShareImage::available()) {
-                // First, because it also shows that the image can be read.
-                try {
-                    ShareImage::make($file, $share = $folder->path('share.jpg'));
-                } catch (\RuntimeException $e) {
-                    throw new InvalidArgumentException('The cover cannot be read.', previous: $e);
-                }
-                $changes['share_path'] = $folder->save($disk, $share, $version->pathFor('share.jpg'));
-            }
-            $changes['cover_path'] = $folder->save($disk, $file, $version->pathFor('cover.jpg'));
-        } finally {
-            $folder->remove();
-        }
+        $drawn = $this->pictures->save($version->disk, $jpeg, $cover = $version->pathFor('cover.jpg'), $share = $version->pathFor('share.jpg'));
+        $changes = ['cover_path' => $cover] + ($drawn ? ['share_path' => $share] : []);
         Version::query()->whereKey($version->id)->update($changes);
 
         return true;

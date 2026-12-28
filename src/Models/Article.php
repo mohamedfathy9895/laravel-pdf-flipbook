@@ -1,0 +1,68 @@
+<?php
+
+declare(strict_types=1);
+
+namespace FlipbookKit\Models;
+
+use FlipbookKit\Storage\Pictures;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * Some pages of a publication, with an address of their own.
+ *
+ * @property int $id
+ * @property int $publication_id
+ * @property string $slug
+ * @property string $title
+ * @property string|null $section
+ * @property string|null $author
+ * @property string|null $excerpt written by the publisher
+ * @property int $first_page
+ * @property int $last_page
+ * @property string|null $image_disk
+ * @property string|null $image_path
+ * @property string|null $share_path the same picture as 1200 x 630, for link previews
+ * @property Publication $publication
+ */
+final class Article extends Model
+{
+    protected $table = 'flipbook_articles';
+
+    protected $fillable = ['slug', 'title', 'section', 'author', 'excerpt', 'first_page', 'last_page'];
+
+    protected $hidden = ['image_disk', 'image_path', 'share_path'];
+
+    protected $casts = ['publication_id' => 'integer', 'first_page' => 'integer', 'last_page' => 'integer'];
+
+    protected static function booted(): void
+    {
+        self::creating(static function (self $article): void {
+            $article->last_page ??= $article->first_page;
+            $article->slug = Slug::free($article->slug ?? $article->title, 'article', static fn (string $slug): bool => self::query()
+                ->where('publication_id', $article->publication_id)->where('slug', $slug)->exists());
+        });
+        self::deleted(static fn (self $article) => app(Pictures::class)->remove($article));
+    }
+
+    /** @return BelongsTo<Publication, $this> */
+    public function publication(): BelongsTo
+    {
+        return $this->belongsTo(Publication::class);
+    }
+
+    /** The address for readers. */
+    public function url(): string
+    {
+        return route('flipbook.article', [$this->publication->slug, $this->slug]);
+    }
+
+    /** The address of its picture: "image.jpg", or "share.jpg" for link previews. Null when it has none. */
+    public function pictureUrl(string $file = 'image.jpg'): ?string
+    {
+        $path = $file === 'share.jpg' ? $this->share_path ?? $this->image_path : $this->image_path;
+
+        // Another address for another picture, because browsers and other sites keep them.
+        return $path === null ? null : route('flipbook.articles.file', ['article' => $this->id, 'file' => $file, 'v' => substr(sha1($path), 0, 8)]);
+    }
+}

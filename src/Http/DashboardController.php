@@ -73,10 +73,7 @@ final class DashboardController
 
     public function edit(Request $request, int $publication): View
     {
-        $this->signedIn($request);
-        $publication = Publication::query()->find($publication);
-        // The same answer for "not there" and "not yours".
-        abort_unless($publication !== null && $this->access->mayPublish($request, $publication), 404);
+        $publication = $this->access->published($request, $publication);
 
         return $this->views->make('flipbook::edit', [
             'assets' => $this->assets,
@@ -87,6 +84,26 @@ final class DashboardController
                 'url' => $this->base(),
                 'publication' => PublicationController::describe($publication),
                 'words' => __('flipbook::pages.settings'),
+            ],
+        ]);
+    }
+
+    public function articles(Request $request, int $publication): View
+    {
+        $publication = $this->access->published($request, $publication);
+        $version = $publication->currentVersion ?? $publication->latestVersion;
+
+        return $this->views->make('flipbook::articles', [
+            'assets' => $this->assets,
+            'publication' => $publication,
+            'options' => [
+                'url' => $this->base(),
+                'publication' => $publication->id,
+                // For drawing pictures of its pages.
+                'version' => $version?->id,
+                'pages' => $version?->page_count,
+                'articles' => ArticleController::list($publication),
+                'words' => __('flipbook::pages.article_editor') + ['errors' => __('flipbook::pages.settings.errors')],
             ],
         ]);
     }

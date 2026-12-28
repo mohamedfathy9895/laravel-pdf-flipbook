@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use FlipbookKit\Http\ArticleController;
 use FlipbookKit\Http\DashboardController;
 use FlipbookKit\Http\FileController;
 use FlipbookKit\Http\PageController;
@@ -13,7 +14,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware((array) config('flipbook.routes.middleware'))
     ->prefix((string) config('flipbook.routes.prefix'))
     ->name('flipbook.')
-    ->where(['publication' => '[0-9]{1,18}', 'version' => '[0-9]{1,18}', 'number' => '[0-9]{1,9}', 'token' => '[0-9a-f]{40}'])
+    ->where(['publication' => '[0-9]{1,18}', 'version' => '[0-9]{1,18}', 'article' => '[0-9]{1,18}', 'number' => '[0-9]{1,9}', 'token' => '[0-9a-f]{40}'])
     ->group(function (): void {
         // For publishers. Each controller asks FlipbookKit\Http\Access.
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
@@ -27,6 +28,13 @@ Route::middleware((array) config('flipbook.routes.middleware'))
 
         Route::get('publications/{publication}', [PublicationController::class, 'show'])->name('publications.show');
         Route::patch('publications/{publication}', [PublicationController::class, 'update'])->name('publications.update');
+        Route::delete('publications/{publication}', [PublicationController::class, 'destroy'])->name('publications.destroy');
+        Route::get('publications/{publication}/articles', [DashboardController::class, 'articles'])->name('publications.articles');
+        Route::get('publications/{publication}/articles.json', [ArticleController::class, 'index'])->name('articles.index');
+        Route::post('publications/{publication}/articles', [ArticleController::class, 'store'])->name('articles.store');
+        Route::patch('articles/{article}', [ArticleController::class, 'update'])->name('articles.update');
+        Route::delete('articles/{article}', [ArticleController::class, 'destroy'])->name('articles.destroy');
+        Route::post('articles/{article}/image', [ArticleController::class, 'picture'])->name('articles.picture');
 
         Route::get('versions/{version}/status', [VersionController::class, 'status'])->name('versions.status');
         Route::post('versions/{version}/retry', [VersionController::class, 'retry'])->name('versions.retry');
@@ -39,6 +47,7 @@ Route::middleware((array) config('flipbook.routes.middleware'))
         Route::get('versions/{version}/source', [FileController::class, 'source'])->name('source');
         Route::get('versions/{version}/pages/{number}/text', [FileController::class, 'text'])->name('text');
         Route::get('versions/{version}/files/{file}', [FileController::class, 'file'])->name('files');
+        Route::get('articles/{article}/{file}', [ArticleController::class, 'file'])->name('articles.file');
         Route::get('check', [FileController::class, 'check'])->name('check');
     });
 
@@ -49,4 +58,6 @@ Route::middleware((array) config('flipbook.routes.middleware'))
     ->group(function (): void {
         Route::get('{publication}', [PageController::class, 'read'])->name('read');
         Route::post('{publication}', [PageController::class, 'unlock'])->name('unlock');
+        Route::get('{publication}/{article}', [PageController::class, 'read'])->name('article');
+        Route::post('{publication}/{article}', [PageController::class, 'unlock'])->name('article.unlock');
     });

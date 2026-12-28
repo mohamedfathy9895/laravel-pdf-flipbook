@@ -11,6 +11,7 @@ use Illuminate\Filesystem\LocalFilesystemAdapter;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\HeaderUtils;
+use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -37,6 +38,15 @@ final class Delivery
             'ResponseContentDisposition' => $this->disposition($name),
             'ResponseCacheControl' => 'private, max-age='.$this->linkSeconds(),
         ]);
+    }
+
+    /** The file itself, or the way to it where the disk has links. */
+    public function respond(Request $request, string $disk, string $path, string $type, ?string $name = null): Response
+    {
+        $link = $this->link($disk, $path, $type, $name);
+
+        return $link === null ? $this->send($request, $disk, $path, $type, $name)
+            : new RedirectResponse($link, 302, ['Cache-Control' => 'private, no-store']);
     }
 
     public function linkSeconds(): int

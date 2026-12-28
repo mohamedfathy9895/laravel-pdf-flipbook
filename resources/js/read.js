@@ -4,9 +4,9 @@
 const { read, fromServer } = await import(`./flipbook.js${new URL(import.meta.url).search}`);
 
 for (const root of document.querySelectorAll('[data-flipbook]')) {
-  const { source, text, ...options } = JSON.parse(root.dataset.flipbook);
+  const { source, text, page: start, ...options } = JSON.parse(root.dataset.flipbook);
   root.replaceChildren();
-  const page = Number(new URLSearchParams(location.search).get('page')) || 1;
+  const page = Number(new URLSearchParams(location.search).get('page')) || start;
   const reader = read(root, {
     ...options, page, pdf: fromServer(source),
     // The server reads Arabic better than the browser does.
@@ -18,7 +18,7 @@ for (const root of document.querySelectorAll('[data-flipbook]')) {
   reader.ready.then((book) => book.on('pages', ([first]) => {
     // So that a reload, or a copied address, opens the same page.
     const address = new URL(location.href);
-    if (first === 1) address.searchParams.delete('page'); else address.searchParams.set('page', first);
+    if (first === start) address.searchParams.delete('page'); else address.searchParams.set('page', first);
     history.replaceState(history.state, '', address);
   }));
 }

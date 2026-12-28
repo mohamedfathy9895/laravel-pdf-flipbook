@@ -36,7 +36,7 @@ final class PagesTest extends ProcessingTestCase
         self::assertSame([
             'source' => "http://localhost/flipbook/versions/{$version->id}/source",
             'text' => "http://localhost/flipbook/versions/{$version->id}/pages/{page}/text",
-            'title' => 'Spring <issue> & "more"', 'direction' => 'ltr', 'language' => 'en', 'theme' => 'auto',
+            'title' => 'Spring <issue> & "more"', 'page' => 1, 'direction' => 'ltr', 'language' => 'en', 'theme' => 'auto',
             'brand' => ['name' => 'The Site', 'href' => 'http://localhost'], 'print' => true,
             'download' => "http://localhost/flipbook/versions/{$version->id}/files/document.pdf?download=1",
         ], $options);

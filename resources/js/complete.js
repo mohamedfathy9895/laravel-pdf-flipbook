@@ -9,6 +9,7 @@ const [{ fromServer, openPdf }, { send }, { wordsOf }] = await Promise.all(
 
 /** Pixels on the longer side, as on the server. */
 const COVER = 2000;
+const PICTURE = 1600;
 /** The most the server takes for one page. */
 const MOST_WORDS = 20_000;
 
@@ -28,9 +29,7 @@ export async function complete(version, options = {}) {
   const lost = new Promise((_, reject) => { lose = reject; });
   lost.catch(() => undefined);
   options.signal?.addEventListener('abort', () => lose(options.signal.reason), { once: true });
-  // The original, because making a PDF smaller damages its text.
-  const source = fromServer(`${(options.url ?? '/flipbook').replace(/\/$/, '')}/${address}/source?original=1`, { headers: { Accept: 'application/json', ...options.headers } });
-  const pdf = await openPdf(source, { signal: options.signal, onError: lose });
+  const pdf = await openPdf(sourceOf(version, options), { signal: options.signal, onError: lose });
   try {
     await Promise.race([make(pdf.document, wanted, address, options), lost]);
   } finally {
@@ -38,6 +37,9 @@ export async function complete(version, options = {}) {
   }
   return wanted;
 }
+
+/** The original, because making a PDF smaller damages its text. */
+const sourceOf = (version, options) => fromServer(`${(options.url ?? '/flipbook').replace(/\/$/, '')}/versions/${version}/source?original=1`, { headers: { Accept: 'application/json', ...options.headers } });
 
 async function make(pdf, wanted, address, options) {
   if (wanted.includes('page_count')) await send(options, 'POST', `${address}/page-count`, { pages: pdf.numPages });
@@ -67,11 +69,45 @@ async function make(pdf, wanted, address, options) {
   }
 }
 
-async function draw(page) {
+/**
+ * A page as a JPEG, for the picture of an article.
+ *
+ * @param {number} version
+ * @param {number} number from 1
+ * @param {object} [options] url, headers and signal: see upload()
+ */
+export async function drawPage(version, number, options = {}) {
+  const pdf = await openPdf(sourceOf(version, options), { signal: options.signal });
+  try {
+    return await draw(await pdf.document.getPage(number), PICTURE);
+  } finally {
+    void pdf.close();
+  }
+}
+
+/** A picture chosen by the publisher as a JPEG that is not larger than needed. */
+export async function shrink(file) {
+  const image = await createImageBitmap(file);
+  const scale = Math.min(1, PICTURE / Math.max(image.width, image.height));
+  const canvas = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(image.width * scale)), height: Math.max(1, Math.round(image.height * scale)) });
+  const context = canvas.getContext('2d');
+  // A JPEG has no transparent parts, which would become black.
+  context.fillStyle = '#fff';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  image.close();
+  return toJpeg(canvas);
+}
+
+async function draw(page, side = COVER) {
   const { width, height } = page.getViewport({ scale: 1 });
-  const viewport = page.getViewport({ scale: COVER / Math.max(width, height) });
+  const viewport = page.getViewport({ scale: side / Math.max(width, height) });
   const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(viewport.width), height: Math.round(viewport.height) });
   await page.render({ canvas, viewport }).promise;
+  return toJpeg(canvas);
+}
+
+async function toJpeg(canvas) {
   const image = await new Promise((resolve) => { canvas.toBlob(resolve, 'image/jpeg', 0.85); });
   // Frees the memory at once, also in Safari.
   canvas.width = canvas.height = 0;

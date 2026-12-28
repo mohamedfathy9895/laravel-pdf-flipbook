@@ -19,13 +19,13 @@ final class PublicationController
 
     public function show(Request $request, int $publication): JsonResponse
     {
-        return new JsonResponse(self::describe($this->publication($request, $publication)));
+        return new JsonResponse(self::describe($this->access->published($request, $publication)));
     }
 
     /** Changes only what is given. */
     public function update(Request $request, int $publication): JsonResponse
     {
-        $publication = $this->publication($request, $publication);
+        $publication = $this->access->published($request, $publication);
         $scheduled = $request->input('state') === PublicationState::Scheduled->value;
         $input = $this->validator->make($request->all(), [
             'title' => 'sometimes|required|string|max:255',
@@ -59,6 +59,14 @@ final class PublicationController
         return new JsonResponse(self::describe($publication));
     }
 
+    /** With its PDFs, articles and pictures, for good. */
+    public function destroy(Request $request, int $publication): JsonResponse
+    {
+        $this->access->published($request, $publication)->delete();
+
+        return new JsonResponse(['deleted' => $publication]);
+    }
+
     /** @return array<string, mixed> */
     public static function describe(Publication $publication): array
     {
@@ -68,17 +76,7 @@ final class PublicationController
             'published_at' => $publication->published_at === null ? null
                 : CarbonImmutable::createFromTimestampUTC($publication->published_at)->toIso8601ZuluString(),
             'has_password' => $publication->password_hash !== null,
-            'url' => route('flipbook.read', $publication->slug),
+            'url' => $publication->url(),
         ];
-    }
-
-    private function publication(Request $request, int $id): Publication
-    {
-        abort_if($request->user() === null, 401);
-        $publication = Publication::query()->find($id);
-        // The same answer for "not there" and "not yours".
-        abort_unless($publication !== null && $this->access->mayPublish($request, $publication), 404);
-
-        return $publication;
     }
 }

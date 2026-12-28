@@ -48,28 +48,32 @@ final class AccessTest extends ProcessingTestCase
     public function test_every_state_on_every_route(string $state, bool $password, array $allowed): void
     {
         $version = $this->version($state, $password ? self::PASSWORD : null);
-        $read = route('flipbook.read', $version->publication->slug);
+        $article = $version->publication->articles()->firstOrFail();
         foreach (['guest', 'reader', 'member', 'amal'] as $who) {
-            $this->as($who);
-            $may = in_array($who, $allowed, true);
-            foreach ($this->filesOf($version) as $address) {
-                self::assertSame($may ? 200 : 404, $this->get($address)->getStatusCode(), "$who: $address");
+            foreach ([$version->publication->url(), $article->url()] as $read) {
+                $this->as($who);
+                $may = in_array($who, $allowed, true);
+                foreach ($this->filesOf($version) as $address) {
+                    self::assertSame($may ? 200 : 404, $this->get($address)->getStatusCode(), "$who: $address");
+                }
+                // Only those whom nothing but the password keeps out are told of it.
+                $asked = $password && ! $may && ($state === 'published' || ($state === 'private' && $who === 'member'));
+                $page = $this->get($read);
+                self::assertSame($may || $asked ? 200 : 404, $page->getStatusCode(), "$who: page");
+                self::assertSame($asked, str_contains((string) $page->getContent(), 'type="password"'), "$who: form");
+                self::assertSame($may, str_contains((string) $page->getContent(), 'data-flipbook'), "$who: viewer");
+                $public = $state === 'published' && ! $password;
+                if (! $may) {
+                    $page->assertDontSee("versions/{$version->id}", false)->assertDontSee('First article')->assertDontSee('Secret excerpt');
+                }
+                self::assertSame($public, str_contains((string) $page->getContent(), 'og:'), "$who: preview");
+                if ($may || $asked) {
+                    self::assertSame($public ? null : 'noindex', $page->headers->get('X-Robots-Tag'));
+                    self::assertSame(! $public, str_contains((string) $page->headers->get('Cache-Control'), 'no-store'));
+                }
+                self::assertSame($may ? 303 : ($asked ? 422 : 404), $this->post($read, ['password' => 'wrong'])->getStatusCode(), "$who: answer");
+                $this->app->make('cache')->flush();
             }
-            // Only those whom nothing but the password keeps out are told of it.
-            $asked = $password && ! $may && ($state === 'published' || ($state === 'private' && $who === 'member'));
-            $page = $this->get($read);
-            self::assertSame($may || $asked ? 200 : 404, $page->getStatusCode(), "$who: page");
-            self::assertSame($asked, str_contains((string) $page->getContent(), 'type="password"'), "$who: form");
-            self::assertSame($may, str_contains((string) $page->getContent(), 'data-flipbook'), "$who: viewer");
-            if (! $may) {
-                $page->assertDontSee("versions/{$version->id}", false);
-            }
-            $public = $state === 'published' && ! $password;
-            if ($may || $asked) {
-                self::assertSame($public ? null : 'noindex', $page->headers->get('X-Robots-Tag'));
-                self::assertSame(! $public, str_contains((string) $page->headers->get('Cache-Control'), 'no-store'));
-            }
-            self::assertSame($may ? 303 : ($asked ? 422 : 404), $this->post($read, ['password' => 'wrong'])->getStatusCode(), "$who: answer");
         }
     }
 
@@ -77,9 +81,10 @@ final class AccessTest extends ProcessingTestCase
     {
         $publishers = ['dashboard', 'publish', 'publications.edit', 'uploads.start', 'uploads.status', 'uploads.part', 'uploads.finish', 'uploads.cancel',
             'versions.status', 'versions.retry', 'versions.skip', 'versions.page-count', 'versions.page', 'versions.cover',
-            'publications.show', 'publications.update'];
+            'publications.show', 'publications.update', 'publications.destroy', 'publications.articles',
+            'articles.index', 'articles.store', 'articles.update', 'articles.destroy', 'articles.picture'];
         // Those of filesOf(), the page itself, and "check", which needs a signature.
-        $readers = ['source', 'text', 'files', 'read', 'unlock', 'check'];
+        $readers = ['source', 'text', 'files', 'read', 'unlock', 'article', 'article.unlock', 'articles.file', 'check'];
         $names = collect(Route::getRoutes()->getRoutes())->map(static fn ($route): string => (string) $route->getName())
             ->filter(static fn (string $name): bool => str_starts_with($name, 'flipbook.'))
             ->map(static fn (string $name): string => substr($name, 9))->sort()->values()->all();
@@ -93,10 +98,13 @@ final class AccessTest extends ProcessingTestCase
         $version = $this->version('published');
         $about = "/flipbook/versions/{$version->id}";
         $publication = "/flipbook/publications/{$version->publication_id}";
+        $article = "/flipbook/articles/{$version->publication->articles()->firstOrFail()->id}";
         foreach (['guest' => 401, 'member' => 404] as $who => $status) {
             $this->as($who);
             foreach ([['GET', $publication], ['PATCH', $publication], ['GET', "$about/status"], ['POST', "$about/retry"], ['POST', "$about/skip"],
-                ['POST', "$about/page-count"], ['POST', "$about/pages/1"], ['POST', "$about/cover"]] as [$method, $address]) {
+                ['POST', "$about/page-count"], ['POST', "$about/pages/1"], ['POST', "$about/cover"],
+                ['DELETE', $publication], ['GET', "$publication/articles.json"], ['GET', "$publication/articles"], ['POST', "$publication/articles"],
+                ['PATCH', $article], ['DELETE', $article], ['POST', "$article/image"]] as [$method, $address]) {
                 self::assertSame($status, $this->json($method, $address, ['state' => 'draft'])->getStatusCode(), "$who: $method $address");
             }
         }
@@ -281,6 +289,9 @@ final class AccessTest extends ProcessingTestCase
         $version->forceFill($files + ['status' => 'ready', 'step' => null, 'page_count' => 1, 'text_source' => 'server'])->save();
         $version->pages()->create(['number' => 1, 'width' => 600, 'height' => 800, 'quality' => 'good', 'text' => 'one', 'lines' => []]);
         $publication->currentVersion()->associate($version)->save();
+        $article = $publication->articles()->create(['title' => 'First article', 'excerpt' => 'Secret excerpt', 'first_page' => 1]);
+        Storage::disk('books')->put('article.jpg', 'picture');
+        $article->forceFill(['image_disk' => 'books', 'image_path' => 'article.jpg', 'share_path' => 'article.jpg'])->save();
 
         return $version;
     }
@@ -292,7 +303,9 @@ final class AccessTest extends ProcessingTestCase
         self::assertNotNull($version->share_path);
         $about = "/flipbook/versions/{$version->id}";
 
-        return ["$about/source", "$about/pages/1/text", "$about/files/document.pdf", "$about/files/document.pdf?download=1",
+        $article = "/flipbook/articles/{$version->publication->articles()->firstOrFail()->id}";
+
+        return ["$article/image.jpg", "$article/share.jpg", "$about/source", "$about/pages/1/text", "$about/files/document.pdf", "$about/files/document.pdf?download=1",
             "$about/files/cover.jpg", "$about/files/share.jpg"];
     }
 

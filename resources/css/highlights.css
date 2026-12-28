@@ -1,0 +1,8 @@
+/* For <x-flipbook-highlights>. Optional: the colours and letters are those of the site. */
+.flipbook-highlights ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 24px; margin: 0; padding: 0; list-style: none; }
+.flipbook-highlights a { display: block; color: inherit; text-decoration: none; }
+.flipbook-highlights a:is(:hover, :focus-visible) strong { text-decoration: underline; }
+.flipbook-highlights img { display: block; width: 100%; aspect-ratio: 40 / 21; margin-bottom: 8px; border-radius: 6px; object-fit: cover; object-position: top; }
+.flipbook-highlights :is(.flipbook-section, .flipbook-author) { display: block; font-size: .875em; }
+.flipbook-highlights strong { font-size: 1.125em; line-height: 1.35; }
+.flipbook-highlights p { margin: 4px 0 0; }

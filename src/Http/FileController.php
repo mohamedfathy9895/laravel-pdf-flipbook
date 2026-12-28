@@ -12,7 +12,6 @@ use FlipbookKit\Uploads\PartSize;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /** The files of a version, for readers. */
@@ -56,12 +55,8 @@ final class FileController
         abort_if($path === null, 404);
         // The name under which it is saved, instead of being shown.
         $name = $request->boolean('download') ? $version->publication->title.'.'.pathinfo($file, PATHINFO_EXTENSION) : null;
-        $link = $this->delivery->link($version->disk, $path, self::TYPES[$file], $name);
-        if ($link !== null) {
-            return new RedirectResponse($link, 302, ['Cache-Control' => 'private, no-store']);
-        }
 
-        return $this->delivery->send($request, $version->disk, $path, self::TYPES[$file], $name);
+        return $this->delivery->respond($request, $version->disk, $path, self::TYPES[$file], $name);
     }
 
     /** The text of a page, for people who use a screen reader. Empty when it cannot be trusted. */

@@ -1,5 +1,6 @@
 // The page with the settings of a publication: see resources/views/edit.blade.php.
-const { send } = await import(`./uploader.js${new URL(import.meta.url).search}`);
+const same = new URL(import.meta.url).search;
+const [{ send }, { explain, mark: markFields }] = await Promise.all(['uploader', 'forms'].map((name) => import(`./${name}.js${same}`)));
 
 const form = document.querySelector('form');
 const { url, publication, words } = JSON.parse(form.dataset.flipbook);
@@ -60,16 +61,7 @@ function changes() {
   return given;
 }
 
-function mark(errors) {
-  for (const [name, field] of Object.entries(FIELDS)) {
-    const place = find(`${field.id}-error`);
-    const wrong = name in errors;
-    place.hidden = !wrong;
-    place.textContent = wrong ? (name === 'published_at' ? words.wrong[state.value] : words.wrong[name]) : '';
-    if (wrong) field.setAttribute('aria-invalid', 'true'); else field.removeAttribute('aria-invalid');
-  }
-  Object.entries(FIELDS).find(([name]) => name in errors)?.[1].focus();
-}
+const mark = (errors) => markFields(FIELDS, errors, (name) => words.wrong[name === 'published_at' ? state.value : name]);
 
 form.addEventListener('change', ({ target }) => { if (target.name === 'state' || target === open) follow(); });
 
@@ -91,15 +83,26 @@ form.addEventListener('submit', async (event) => {
     fill(await send({ url }, 'PATCH', `publications/${saved.id}`, given));
     find('status').textContent = words.saved;
   } catch (error) {
-    console.error(error);
     errors = error.fields ?? {};
-    find('status').textContent = words.errors[error.code] ?? (Object.keys(errors).length ? words.errors.fields : words.errors.other);
+    find('status').textContent = explain(error, words);
   } finally {
     fields.disabled = false;
   }
   // Fields that were turned off have lost it.
   activeElement?.focus();
   mark(errors);
+});
+
+find('delete').addEventListener('click', async ({ target }) => {
+  if (!confirm(words.confirm.replace(':title', saved.title))) return;
+  target.disabled = true;
+  try {
+    await send({ url }, 'DELETE', `publications/${saved.id}`);
+    location.assign(url);
+  } catch (error) {
+    find('status').textContent = explain(error, words);
+    target.disabled = false;
+  }
 });
 
 fill(publication);
