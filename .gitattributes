@@ -1,1 +1,3 @@
 * text=auto eol=lf
+# Built from packages/viewer: see docker/build-viewer.sh.
+/resources/dist/** -text -diff linguist-generated

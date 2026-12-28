@@ -4,6 +4,9 @@ import { FlipbookError, Source, type Pdf, type SourceOptions } from './source.ts
 
 type PdfJs = typeof import('pdfjs-dist');
 
+/** Put in by build.mjs. Keeps browsers from mixing files of two versions that they have stored. */
+declare const PDFJS_VERSION: string;
+
 /** The first request is larger, as most files begin or end with their index. */
 const START = 128 * 1024;
 // Small, because PDF.js asks for neighbouring ranges together anyway.
@@ -17,18 +20,21 @@ export interface OpenedPdf {
   close(): Promise<void>;
 }
 
-/**
- * Opens a PDF of which only the parts that are read get downloaded.
- *
- * @param folder address of the folder "pdfjs", ending in a slash
- * @param onError a part of the file cannot be had any more
- */
-export async function openPdf(pdf: Pdf, folder: string, onError: (error: Error) => void, options: SourceOptions): Promise<OpenedPdf> {
+export interface OpenOptions extends SourceOptions {
+  /** Address of the folder "pdfjs". By default it is beside this file. */
+  pdfjs?: string | undefined;
+  /** A part of the file cannot be had any more. PDF.js would wait for it for ever. */
+  onError?: (error: Error) => void;
+}
+
+/** Opens a PDF of which only the parts that are read get downloaded. */
+export async function openPdf(pdf: Pdf, { pdfjs: place, onError = () => undefined, ...options }: OpenOptions = {}): Promise<OpenedPdf> {
+  const folder = new URL((place ?? new URL('./pdfjs/', import.meta.url).href).replace(/\/?$/, '/'), document.baseURI).href;
   const source = new Source(pdf, options);
   const done = new AbortController();
   try {
-    const [pdfjs, first] = await Promise.all([load(`${folder}pdf.min.mjs`), source.start(START)]);
-    pdfjs.GlobalWorkerOptions.workerSrc ||= `${folder}pdf.worker.min.mjs`;
+    const [pdfjs, first] = await Promise.all([load(`${folder}pdf.min.js?v=${PDFJS_VERSION}`), source.start(START)]);
+    pdfjs.GlobalWorkerOptions.workerSrc ||= `${folder}pdf.worker.min.js?v=${PDFJS_VERSION}`;
     const settings = {
       cMapUrl: `${folder}cmaps/`, cMapPacked: true, iccUrl: `${folder}iccs/`,
       standardFontDataUrl: `${folder}standard_fonts/`, wasmUrl: `${folder}wasm/`,
@@ -57,18 +63,18 @@ export async function openPdf(pdf: Pdf, folder: string, onError: (error: Error) 
     }
     const close = (): Promise<void> => { done.abort(); source.close(); return task.destroy(); };
     try {
-      const document = await until(task.promise);
+      const opened = await until(task.promise);
       const sizes = async (): Promise<Size[]> => {
         const known = source.pages;
-        if (known?.length === document.numPages && known.every(([width, height]) => width > 0 && height > 0)) {
+        if (known?.length === opened.numPages && known.every(([width, height]) => width > 0 && height > 0)) {
           return known.map(([width, height]) => ({ width, height }));
         }
-        return await until(Promise.all(Array.from({ length: document.numPages }, async (_, i) => {
-          const { width, height } = (await document.getPage(i + 1)).getViewport({ scale: 1 });
+        return await until(Promise.all(Array.from({ length: opened.numPages }, async (_, i) => {
+          const { width, height } = (await opened.getPage(i + 1)).getViewport({ scale: 1 });
           return { width, height };
         })));
       };
-      return { document, sizes, close };
+      return { document: opened, sizes, close };
     } catch (error) {
       void close();
       throw error;

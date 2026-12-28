@@ -8,6 +8,7 @@ use FlipbookKit\Doctor\DeliveryCheck;
 use FlipbookKit\Doctor\Doctor;
 use FlipbookKit\Doctor\Finding;
 use FlipbookKit\Doctor\Level;
+use FlipbookKit\Http\Assets;
 use FlipbookKit\Processing\Claim;
 use FlipbookKit\Processing\TaskLog;
 use GuzzleHttp\Promise\PromiseInterface;
@@ -29,6 +30,7 @@ final class DoctorTest extends ProcessingTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->publishAssets();
         Http::preventStrayRequests();
         Http::fake(function (Request $request): PromiseInterface {
             if ($this->server === null) {
@@ -100,6 +102,12 @@ final class DoctorTest extends ProcessingTestCase
         $this->assertFinding('Web server', Level::Warning, 'Connection refused');
         [$this->server, $this->status] = [[], 200];
         $this->assertFinding('Web server', Level::Warning, 'Does not send parts');
+    }
+
+    public function test_scripts_that_were_not_published_are_an_error(): void
+    {
+        file_put_contents(public_path(Assets::FOLDER.'/read.js'), 'old');
+        self::assertStringContainsString('vendor:publish', $this->assertFinding('Scripts', Level::Error, 'read.js')->fix);
     }
 
     public function test_only_the_doctor_can_use_its_address(): void
@@ -193,7 +201,7 @@ final class DoctorTest extends ProcessingTestCase
     {
         $doctor = app(Doctor::class);
         if ($ini !== []) {
-            $doctor = new Doctor(app('config'), app('db')->connection(), app('filesystem'), app(TaskLog::class), app(DeliveryCheck::class), $ini);
+            $doctor = new Doctor(app('config'), app('db')->connection(), app('filesystem'), app(TaskLog::class), app(DeliveryCheck::class), app(Assets::class), $ini);
         }
 
         return iterator_to_array($doctor->examine(), false);

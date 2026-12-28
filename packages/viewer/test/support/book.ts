@@ -35,7 +35,7 @@ export async function openBook(page: Page, site: Site, made: Made[], { linked, .
   site.pdfs.set('book.pdf', makePdf(made, weight));
   await page.goto(site.origin);
   await page.evaluate(async ({ options, linked }) => {
-    const { open, fromServer } = await import(`${location.origin}/dist/flipbook.mjs`) as typeof import('../../src/index.ts');
+    const { open, fromServer } = await import(`${location.origin}/dist/flipbook.js`) as typeof import('../../src/index.ts');
     window.told = [];
     window.viewer = await open(document.getElementById('book')!, { pdf: linked ? fromServer('/source/book.pdf') : '/pdf/book.pdf', ...options });
     for (const name of ['pages', 'view', 'zoom', 'stall', 'error'] as const) window.viewer.on(name, (value: unknown) => window.told.push([name, value]));
@@ -47,7 +47,7 @@ export async function openReader(page: Page, site: Site, pdf: Buffer, options: O
   site.pdfs.set('book.pdf', pdf);
   await page.goto(site.origin);
   await page.evaluate(async ({ linked, ...options }) => {
-    const { read, fromServer } = await import(`${location.origin}/dist/flipbook.mjs`) as typeof import('../../src/index.ts');
+    const { read, fromServer } = await import(`${location.origin}/dist/flipbook.js`) as typeof import('../../src/index.ts');
     window.reader = read(document.getElementById('book')!, { pdf: linked ? fromServer('/source/book.pdf') : '/pdf/book.pdf', ...options });
     window.viewer = await window.reader.ready;
   }, options);
@@ -71,7 +71,7 @@ export async function look(page: Page, spots: [x: number, y: number][]): Promise
   const shot = (await page.screenshot()).toString('base64');
   const colours = Array.from({ length: 30 }, (_, i) => [{ name: `${i + 1}`, rgb: colour(i + 1) }, { name: `${i + 1}R`, rgb: colour(i + 1, true) }]).flat();
   return await page.evaluate(async ({ shot, spots, colours }) => {
-    const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${shot}`)).blob());
+    const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(shot), (c) => c.charCodeAt(0))]));
     const canvas = Object.assign(document.createElement('canvas'), { width: bitmap.width, height: bitmap.height });
     const context = canvas.getContext('2d')!;
     context.drawImage(bitmap, 0, 0);
@@ -99,7 +99,7 @@ export async function marks(page: Page): Promise<string[]> {
   const boxes = await page.evaluate(() => [...document.querySelectorAll('.fbk-paper canvas')].map((c) => c.getBoundingClientRect())
     .filter((r) => r.width > 0 && r.left >= 0 && r.right <= innerWidth).sort((a, b) => a.left - b.left).map(({ left, right, top }) => ({ left, right, top })));
   return await page.evaluate(async ({ shot, boxes }) => {
-    const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${shot}`)).blob());
+    const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(shot), (c) => c.charCodeAt(0))]));
     const canvas = Object.assign(document.createElement('canvas'), { width: bitmap.width, height: bitmap.height });
     const context = canvas.getContext('2d')!;
     context.drawImage(bitmap, 0, 0);

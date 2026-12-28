@@ -3,14 +3,17 @@
 declare(strict_types=1);
 
 /**
- * A small site for tests/js: a page of "php -S", or a command.
+ * A small site for tests/js and packages/viewer/test/site: a page of "php -S",
+ * or a command.
  *
  *   php site.php flipbook:process
  *   php site.php bucket          makes the S3 bucket, without rules for browsers
  *   php site.php cors <origin>   sets the rules shown in docs/storage.md
+ *   php site.php assets          copies the scripts into the public folder
  *
- * SITE is an empty folder for its database and files. The header X-User signs
- * somebody in.
+ * SITE is an empty folder for its database and files. The header X-User or the
+ * cookie "user" signs somebody in, and the cookie "language" chooses a language.
+ * With SITE_COMMANDS set, POST /run/flipbook:process runs that command.
  */
 
 use FlipbookKit\FlipbookServiceProvider;
@@ -28,10 +31,18 @@ use Symfony\Component\Console\Output\StreamOutput;
 require __DIR__.'/../../vendor/autoload.php';
 
 $site = (string) getenv('SITE');
+$public = "$site/public";
+if (PHP_SAPI !== 'cli' && is_file($public.parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH))) {
+    return false; // sent by the web server itself
+}
 $app = Application::create();
+$app->usePublicPath($public);
+is_dir("$site/views") || @mkdir("$site/views");
 config([
     'app.key' => str_repeat('k', 32),
     'app.url' => getenv('SITE_URL'),
+    'app.name' => 'Test site',
+    'view.compiled' => "$site/views",
     'session.driver' => 'file',
     'session.files' => $site,
     'database.default' => 'site',
@@ -43,16 +54,30 @@ config([
     ],
 ]);
 $signIn = static function (Request $request, Closure $next) {
-    $name = $request->header('X-User');
+    $name = $request->header('X-User') ?? $_COOKIE['user'] ?? null;
+    app()->setLocale($_COOKIE['language'] ?? 'en');
     $request->setUserResolver(static fn () => $name === null ? null : new GenericUser(['id' => $name]));
+    $response = $next($request);
+    // As strict as docs/viewer.md says that it may be.
+    $response->headers->set('Content-Security-Policy', "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; worker-src 'self'; "
+        ."font-src 'self' data:; img-src 'self' blob:; form-action 'self'; base-uri 'none'; connect-src 'self' ".getenv('S3_ENDPOINT'));
 
-    return $next($request);
+    return $response;
 };
 $app->make('router')->aliasMiddleware('sign-in', $signIn);
-config(['flipbook.routes' => ['prefix' => 'flipbook', 'middleware' => ['web', 'sign-in']]]);
+config(['flipbook.routes' => ['prefix' => 'flipbook', 'reader' => 'read', 'middleware' => ['web', 'sign-in']]]);
 $app->register(FlipbookServiceProvider::class);
 Route::middleware('web')->get('/', static fn (): string => 'The page with the form.');
 Gate::define(Access::PUBLISH, static fn (GenericUser $user): bool => true);
+
+if (getenv('SITE_COMMANDS')) {
+    Route::post('/run/{command}', static function (string $command): string {
+        exec(PHP_BINARY.' '.escapeshellarg(__FILE__).' '.escapeshellarg($command).' 2>&1', $output, $code);
+        abort_if($code !== 0, 500);
+
+        return implode("\n", $output);
+    });
+}
 
 if (PHP_SAPI !== 'cli') {
     $kernel = $app->make(Http::class);
@@ -70,6 +95,9 @@ switch ($argv[1]) {
         Storage::disk('s3')->getClient()->putBucketCors(['Bucket' => 'books', 'CORSConfiguration' => [
             'CORSRules' => json_decode(str_replace('https://www.example.com', $argv[2], $m[1]), true, flags: JSON_THROW_ON_ERROR),
         ]]);
+        break;
+    case 'assets':
+        $app->make(Console::class)->call('vendor:publish', ['--tag' => 'flipbook-assets', '--force' => true]);
         break;
     default:
         exit($app->make(Console::class)->call($argv[1], $argv[1] === 'migrate' ? ['--force' => true] : [], new StreamOutput(STDOUT)));

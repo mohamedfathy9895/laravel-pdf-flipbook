@@ -1,14 +1,15 @@
 # The viewer
 
 `packages/viewer` shows a PDF in a web page: as a book whose pages turn, one page
-at a time, or as one long scroll. It works without Laravel. Only the pages near
+at a time, or as one long scroll. It works without Laravel; for the page that the
+Laravel package makes with it, see [reading.md](reading.md). Only the pages near
 the reader are downloaded, drawn and kept in memory.
 
 ```html
 <link rel="stylesheet" href="/flipbook/flipbook.css">
 <div id="book" style="height: 90vh"></div>
 <script type="module">
-  import { read, fromServer } from '/flipbook/flipbook.mjs';
+  import { read, fromServer } from '/flipbook/flipbook.js';
 
   const reader = read(document.getElementById('book'), {
     pdf: fromServer('/flipbook/versions/12/source'),   // or the address of a PDF
@@ -24,8 +25,10 @@ the reader are downloaded, drawn and kept in memory.
 screen readers need. `open()` shows the pages alone, for sites that make their
 own controls; it takes the options under "Options" and returns the open book.
 
-The element needs a height. The folder `pdfjs` must stay beside `flipbook.mjs`,
+The element needs a height. The folder `pdfjs` must stay beside `flipbook.js`,
 or be given as `pdfjs`.
+
+`openPdf()` opens a PDF without showing it, and downloads only what is asked for.
 
 ## Options of `read()`
 
@@ -125,3 +128,8 @@ A long book takes a while, and can be cancelled.
 
 `sh docker/test-viewer.sh` checks the types and runs all tests in Node, Chromium,
 Firefox and WebKit. `npm run build` in `packages/viewer` makes `dist/`.
+
+The Laravel package has its own copy in `resources/dist`, because Composer builds
+nothing. After a change run `sh docker/build-viewer.sh` and commit that folder
+too; the tests fail when it is old. `sh docker/test-site.sh` runs the pages of the
+Laravel package in the three browsers, with real sites and S3 storage.

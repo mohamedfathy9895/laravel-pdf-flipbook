@@ -21,12 +21,28 @@ Only signed-in users are asked about. Whoever passes can also follow the
 processing, try a failed step again, and see versions that are not online yet.
 An upload can be continued only by the person who began it.
 
-## In the browser
+## The page
 
-`resources/js/uploader.mjs` needs no other package:
+`/flipbook` has a form for publishers. It uploads the PDF, shows how the
+processing goes, and then links to the [page for readers](reading.md). A
+publisher may close it once the upload is complete.
+
+Where the server has no Ghostscript or Poppler, this page also counts the pages
+and makes the text and the cover, in the browser. It says so, and must stay open
+for that. If it was closed too early, opening the same address again finishes the
+work. The text is less exact than Poppler's, above all in Arabic: joined letters
+can change places.
+
+The page needs the scripts in your public folder: see [reading.md](reading.md).
+
+## In a page of your own
+
+The published `uploader.js` needs no other package, and `complete.js` does the
+work described above:
 
 ```js
-import { upload } from './uploader.mjs';
+import { upload } from '/vendor/flipbook/uploader.js';
+import { complete } from '/vendor/flipbook/complete.js';
 
 const version = await upload(input.files[0], {
   title: 'Spring issue',
@@ -34,6 +50,8 @@ const version = await upload(input.files[0], {
   // publication: 12,                   // to replace the PDF of a publication
   onProgress: (share) => { bar.value = share; },
 });
+// When GET versions/{id}/status says "ready" and its list "wanted" is not empty:
+await complete(version.id);
 ```
 
 It waits out lost connections. After a reload of the page, choosing the same
@@ -48,6 +66,7 @@ answer in JSON.
 
 | Address | Purpose |
 |---|---|
+| `GET /flipbook` | The page with the form |
 | `POST uploads` | Begin or continue: `name`, `bytes`, `modified`, `title`, `direction`, `publication`, `part_bytes` |
 | `GET uploads/{id}` | Which parts have arrived |
 | `POST uploads/{id}/parts/{number}` | One part, as a form with `part` and its `sha256` |
@@ -56,8 +75,9 @@ answer in JSON.
 | `GET versions/{id}/status` | Progress, and the message of a failure |
 | `POST versions/{id}/retry`, `skip` | After a failure |
 | `POST versions/{id}/page-count`, `pages/{number}`, `cover` | From the browser, where the server has no Ghostscript or Poppler |
-| `GET versions/{id}/source` | For readers: the address of the PDF, when it stops working, and the sizes of the pages |
-| `GET versions/{id}/files/{file}` | `document.pdf`, `cover.jpg` or `share.jpg` |
+| `GET versions/{id}/source` | For readers: the address of the PDF, when it stops working, and the sizes of the pages. Publishers can add `?original=1` |
+| `GET versions/{id}/pages/{number}/text` | For readers: the text of a page. Empty when it cannot be read reliably |
+| `GET versions/{id}/files/{file}` | `document.pdf`, `cover.jpg` or `share.jpg`, with `?download=1` as a file to save. For publishers also `original.pdf` |
 
 Every request can be repeated safely.
 

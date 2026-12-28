@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlipbookKit\Doctor;
 
+use FlipbookKit\Http\Assets;
 use FlipbookKit\Models\Version;
 use FlipbookKit\Models\VersionStatus;
 use FlipbookKit\Processing\ShareImage;
@@ -31,6 +32,7 @@ final class Doctor
         private readonly Factory $disks,
         private readonly TaskLog $tasks,
         private readonly DeliveryCheck $delivery,
+        private readonly Assets $assets,
         private readonly array $ini = [],
     ) {}
 
@@ -41,6 +43,7 @@ final class Doctor
         yield $this->images();
         yield $this->uploads();
         yield $this->temporaryFolder();
+        yield $this->scripts();
         $disk = $this->disk();
         yield $disk;
         if ($disk->level !== Level::Error) {
@@ -120,6 +123,15 @@ final class Doctor
         }
 
         return $this->space('Temporary folder', $folder) ?? new Finding('Temporary folder', Level::Ok, "$folder can be written.");
+    }
+
+    private function scripts(): Finding
+    {
+        $outdated = $this->assets->outdated();
+
+        return $outdated === []
+            ? new Finding('Scripts', Level::Ok, 'The scripts of the viewer are in the public folder.')
+            : new Finding('Scripts', Level::Error, 'Missing or old in public/'.Assets::FOLDER.': '.implode(', ', $outdated).'. Publications cannot be read.', 'Run: '.Assets::COMMAND);
     }
 
     private function disk(): Finding

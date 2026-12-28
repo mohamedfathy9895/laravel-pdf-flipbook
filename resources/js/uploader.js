@@ -2,7 +2,7 @@
  * Uploads a PDF in parts. Lost connections are waited out. After a reload of
  * the page, choosing the same file again goes on where the upload stopped.
  *
- *   import { upload } from './uploader.mjs';
+ *   import { upload } from './uploader.js';
  *   const version = await upload(file, { title: 'Spring issue', onProgress: (share) => … });
  *
  * Works without any other package, in browsers and in Node 20.
@@ -90,7 +90,14 @@ async function attempt(file, options, partBytes) {
   return (await send(options, 'POST', `uploads/${start.id}/finish`, { sha256: whole.hex() })).version;
 }
 
-async function send(options, method, path, body) {
+/**
+ * One request to the package, repeated while the connection is lost.
+ *
+ * @param {object} options url, headers, signal and pause: see upload()
+ * @param {string} path such as "versions/12/status"
+ * @param {FormData|object} [body]
+ */
+export async function send(options, method, path, body) {
   const form = body instanceof FormData;
   let pause = options.pause ?? 500;
   for (let tries = 1; ; tries++) {

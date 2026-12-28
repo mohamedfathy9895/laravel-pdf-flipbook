@@ -47,8 +47,9 @@ const WORDS: LinkWords = { linkInside: 'Go to another page', newWindow: 'opens i
 /** Opens a PDF inside an element, which must have a height. */
 export async function open(root: HTMLElement, options: Options): Promise<Viewer> {
   const listeners: Listeners = new Map();
-  const folder = (options.pdfjs ?? new URL('./pdfjs/', import.meta.url).href).replace(/\/?$/, '/');
-  const pdf = await openPdf(options.pdf, new URL(folder, document.baseURI).href, (error) => emit(listeners, 'error', error), {
+  const pdf = await openPdf(options.pdf, {
+    pdfjs: options.pdfjs,
+    onError: (error) => emit(listeners, 'error', error),
     onStall: (stalled) => emit(listeners, 'stall', stalled),
     signal: options.signal,
   });

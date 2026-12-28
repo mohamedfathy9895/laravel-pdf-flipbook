@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Factory as Validator;
 
-/** What resources/js/uploader.mjs talks to. */
+/** What resources/js/uploader.js talks to. */
 final class UploadController
 {
     public function __construct(

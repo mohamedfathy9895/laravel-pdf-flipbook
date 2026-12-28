@@ -13,6 +13,7 @@ use FlipbookKit\Console\ProcessCommand;
 use FlipbookKit\Doctor\DeliveryCheck;
 use FlipbookKit\Doctor\Doctor;
 use FlipbookKit\Extraction\PopplerExtractor;
+use FlipbookKit\Http\Assets;
 use FlipbookKit\Limits\PageCounter;
 use FlipbookKit\Limits\PdfInspector;
 use FlipbookKit\Processing\CoverRenderer;
@@ -84,10 +85,11 @@ final class FlipbookServiceProvider extends ServiceProvider
             $this->number('uploads.part_megabytes') * self::MEGABYTE,
             $this->number('uploads.keep_hours') * 3600,
         ));
+        $this->app->bind(Assets::class, fn ($app) => new Assets($app->make('url'), $app->publicPath()));
         $this->app->bind(TaskLog::class, fn ($app) => new TaskLog($app->make('db')->connection()));
         $this->app->bind(Doctor::class, fn ($app) => new Doctor(
             $app->make('config'), $app->make('db')->connection(), $app->make('filesystem'), $app->make(TaskLog::class),
-            $app->make(DeliveryCheck::class),
+            $app->make(DeliveryCheck::class), $app->make(Assets::class),
         ));
     }
 
@@ -95,6 +97,7 @@ final class FlipbookServiceProvider extends ServiceProvider
     {
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
         $this->loadTranslationsFrom(__DIR__.'/../lang', 'flipbook');
+        $this->loadViewsFrom(__DIR__.'/../resources/views', 'flipbook');
         $this->loadRoutesFrom(__DIR__.'/../routes/flipbook.php');
 
         $this->app->make('events')->listen(Looping::class, $this->noteWorker(...));
@@ -104,6 +107,9 @@ final class FlipbookServiceProvider extends ServiceProvider
             $this->callAfterResolving(Schedule::class, $this->schedule(...));
             $this->publishes([__DIR__.'/../config/flipbook.php' => $this->app->configPath('flipbook.php')], 'flipbook-config');
             $this->publishes([__DIR__.'/../lang' => $this->app->langPath('vendor/flipbook')], 'flipbook-lang');
+            $this->publishes([__DIR__.'/../resources/views' => $this->app->resourcePath('views/vendor/flipbook')], 'flipbook-views');
+            // Laravel publishes "laravel-assets" again after every "composer update".
+            $this->publishes(Assets::toPublish($this->app->publicPath()), ['flipbook-assets', 'laravel-assets']);
         }
     }
 

@@ -10,6 +10,7 @@ use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Filesystem\LocalFilesystemAdapter;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -21,8 +22,10 @@ final class Delivery
     /**
      * A link straight to the storage, for a limited time. Null when the disk
      * has none; send() works for every disk.
+     *
+     * @param  string|null  $name  saves the file under this name, instead of showing it
      */
-    public function link(string $disk, string $path, string $type): ?string
+    public function link(string $disk, string $path, string $type, ?string $name = null): ?string
     {
         $files = $this->disks->disk($disk);
         if ($files instanceof LocalFilesystemAdapter || ! $files instanceof FilesystemAdapter || ! $files->providesTemporaryUrls()) {
@@ -31,7 +34,7 @@ final class Delivery
 
         return $files->temporaryUrl($path, now()->addSeconds($this->linkSeconds()), [
             'ResponseContentType' => $type,
-            'ResponseContentDisposition' => 'inline',
+            'ResponseContentDisposition' => $this->disposition($name),
             'ResponseCacheControl' => 'private, max-age='.$this->linkSeconds(),
         ]);
     }
@@ -41,14 +44,14 @@ final class Delivery
         return max(1, (int) round(60 * (float) config('flipbook.storage.link_minutes')));
     }
 
-    public function send(Request $request, string $disk, string $path, string $type): Response
+    public function send(Request $request, string $disk, string $path, string $type, ?string $name = null): Response
     {
         $files = $this->disks->disk($disk);
         abort_unless($files->exists($path), 404);
         // Changes whenever the file does, so that ranges of two files are never mixed.
         $etag = sha1($path.'|'.$files->size($path).'|'.$files->lastModified($path));
         $headers = [
-            'Content-Type' => $type, 'Content-Disposition' => 'inline', 'X-Content-Type-Options' => 'nosniff',
+            'Content-Type' => $type, 'Content-Disposition' => $this->disposition($name), 'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'private, no-cache', 'Accept-Ranges' => 'bytes',
         ];
         $response = $files instanceof LocalFilesystemAdapter
@@ -58,6 +61,18 @@ final class Delivery
         $response->isNotModified($request);
 
         return $response;
+    }
+
+    private function disposition(?string $name): string
+    {
+        if ($name === null) {
+            return 'inline';
+        }
+        $name = trim((string) preg_replace('~[\\x00-\\x1F\\x7F/\\\\]+~', '-', $name));
+        // For programs that know only plain letters.
+        $plain = (string) preg_replace('~[^\\x20-\\x7E]+|%~', '_', $name);
+
+        return HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, $name, $plain);
     }
 
     /**

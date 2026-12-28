@@ -6,7 +6,7 @@
   "license": "MIT",
   "type": "module",
   "exports": {
-    ".": { "types": "./dist/types/index.d.ts", "default": "./dist/flipbook.mjs" },
+    ".": { "types": "./dist/types/index.d.ts", "default": "./dist/flipbook.js" },
     "./flipbook.css": "./dist/flipbook.css"
   },
   "files": ["dist"],

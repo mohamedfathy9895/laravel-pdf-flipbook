@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use FlipbookKit\Http\FileController;
+use FlipbookKit\Http\PageController;
 use FlipbookKit\Http\UploadController;
 use FlipbookKit\Http\VersionController;
 use Illuminate\Support\Facades\Route;
@@ -13,6 +14,7 @@ Route::middleware((array) config('flipbook.routes.middleware'))
     ->where(['version' => '[0-9]{1,18}', 'number' => '[0-9]{1,9}', 'token' => '[0-9a-f]{40}'])
     ->group(function (): void {
         // For publishers. Each controller asks FlipbookKit\Http\Access.
+        Route::get('/', [PageController::class, 'publish'])->name('publish');
         Route::post('uploads', [UploadController::class, 'start'])->name('uploads.start');
         Route::get('uploads/{token}', [UploadController::class, 'status'])->name('uploads.status');
         Route::post('uploads/{token}/parts/{number}', [UploadController::class, 'part'])->name('uploads.part');
@@ -28,6 +30,12 @@ Route::middleware((array) config('flipbook.routes.middleware'))
 
         // For readers.
         Route::get('versions/{version}/source', [FileController::class, 'source'])->name('source');
+        Route::get('versions/{version}/pages/{number}/text', [FileController::class, 'text'])->name('text');
         Route::get('versions/{version}/files/{file}', [FileController::class, 'file'])->name('files');
         Route::get('check', [FileController::class, 'check'])->name('check');
     });
+
+// The address that readers share. To change the page, see docs/reading.md.
+Route::middleware((array) config('flipbook.routes.middleware'))
+    ->get(trim((string) config('flipbook.routes.reader', 'read'), '/').'/{publication}', [PageController::class, 'read'])
+    ->name('flipbook.read');

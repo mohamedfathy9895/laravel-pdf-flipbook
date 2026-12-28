@@ -136,7 +136,7 @@ test('several books on a page, closed without a trace', async ({ page, site }) =
   await page.evaluate(async () => {
     const second = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'second' }));
     second.style.height = '600px';
-    const { open } = await import(`${location.origin}/dist/flipbook.mjs`) as typeof import('../../src/index.ts');
+    const { open } = await import(`${location.origin}/dist/flipbook.js`) as typeof import('../../src/index.ts');
     const other = await open(second, { pdf: '/pdf/book.pdf', direction: 'rtl', view: 'single' });
     other.next();
     if (other.pages[0] !== 2 || window.viewer.pages[0] !== 1) throw new Error('The books are not separate.');
@@ -183,7 +183,7 @@ test('says why a book does not open', async ({ page, site }) => {
   await page.goto(site.origin);
   site.pdfs.set('bad.pdf', Buffer.from('This is no PDF at all.'));
   const codes = await page.evaluate(async () => {
-    const { open } = await import(`${location.origin}/dist/flipbook.mjs`) as typeof import('../../src/index.ts');
+    const { open } = await import(`${location.origin}/dist/flipbook.js`) as typeof import('../../src/index.ts');
     const root = document.getElementById('book')!;
     const reason = (pdf: string, signal?: AbortSignal): Promise<string> => open(root, { pdf, ...(signal ? { signal } : {}) })
       .then(() => 'opened', (error: Error & { code?: string }) => String(typeof error.code === 'string' ? error.code : error.name));

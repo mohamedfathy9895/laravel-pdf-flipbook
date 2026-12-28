@@ -225,7 +225,7 @@ test('fills the screen, or the window where that is not possible', async ({ page
 test('says why a book does not open, and tries again', async ({ page, site }) => {
   await page.goto(site.origin);
   await page.evaluate(async () => {
-    const { read } = await import(`${location.origin}/dist/flipbook.mjs`) as typeof import('../../src/index.ts');
+    const { read } = await import(`${location.origin}/dist/flipbook.js`) as typeof import('../../src/index.ts');
     window.reader = read(document.getElementById('book')!, { pdf: '/pdf/late.pdf', language: 'en' });
   });
   await expect(page.getByRole('status')).toContainText('This document is no longer available.');

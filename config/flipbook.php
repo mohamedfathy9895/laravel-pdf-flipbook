@@ -77,11 +77,30 @@ return [
     ],
 
     /*
+    | The page on which publications are read.
+    | "name"     - in the corner, with a link to your site. APP_NAME by default.
+    | "logo"     - an image in its place, such as "/images/logo.svg".
+    | "theme"    - "auto" follows the device of the reader, "light" or "dark".
+    | "print", "download" - whether readers are offered this. Hiding the buttons
+    |                       does not protect a PDF.
+    */
+    'reader' => [
+        'name' => env('FLIPBOOK_NAME'),
+        'logo' => env('FLIPBOOK_LOGO'),
+        'theme' => env('FLIPBOOK_THEME', 'auto'),
+        'print' => (bool) env('FLIPBOOK_PRINT', true),
+        'download' => (bool) env('FLIPBOOK_DOWNLOAD', true),
+    ],
+
+    /*
     | The addresses of the package. Only signed-in users who pass the gate
     | "publish-flipbooks" can upload. Until your site defines it, nobody can.
+    | "prefix" is the page with the upload form, and all that is behind it.
+    | "reader" comes before the name of a publication: /read/spring-issue
     */
     'routes' => [
         'prefix' => env('FLIPBOOK_PREFIX', 'flipbook'),
+        'reader' => env('FLIPBOOK_READER_PREFIX', 'read'),
         'middleware' => ['web'],
     ],
 

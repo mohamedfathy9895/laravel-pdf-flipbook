@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace FlipbookKit\Tests\Feature;
 
+use FlipbookKit\Http\Assets;
 use FlipbookKit\Models\Publication;
 use FlipbookKit\Models\Version;
 use FlipbookKit\Processing\Processor;
 use FlipbookKit\Processing\RunResult;
 use FlipbookKit\Tests\Support\PdfBuilder;
 use FlipbookKit\Tests\Support\RemoteDisk;
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\Storage;
 
 /** Every test has an empty disk that behaves like S3, and one that is local. */
@@ -33,6 +35,15 @@ abstract class ProcessingTestCase extends TestCase
         return ($publication ?? Publication::create(['title' => 'Test']))->versions()->create([
             'number' => $number, 'disk' => $disk, 'original_path' => $path, 'original_bytes' => filesize($pdf),
         ]);
+    }
+
+    /** Copies the scripts into a public folder of this test's own. */
+    protected function publishAssets(): void
+    {
+        foreach (Assets::toPublish($public = $this->folder()) as $from => $to) {
+            (new Filesystem)->copyDirectory($from, $to);
+        }
+        $this->app->usePublicPath($public);
     }
 
     /** @param list<string> $pages the word on each page */

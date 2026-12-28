@@ -11,7 +11,7 @@ files. Also run by hand on private real PDFs, which are not in this repository.
 **Untested:** PDFs exported by Microsoft Word itself; selecting text in a real
 browser.
 
-## Milestone 1: Core, processing and storage (in progress)
+## Milestone 1: Core, processing and storage (complete)
 
 Tested with real Ghostscript: compression, page count, cover, every reason for
 keeping the original (the rarer ones with a stand-in program), time limit and
@@ -67,13 +67,24 @@ reading, on double pages and while zoomed, with unsafe ones left out; English an
 Arabic; light and dark; a strict content policy; a phone 320 pixels wide. axe
 finds no errors against WCAG 2.2 AA in either theme or language.
 
+Tested the pages of the Laravel package (`sh docker/test-site.sh`) in Chromium,
+Firefox and WebKit, against three running sites: files on the site itself, on S3
+(VersityGW, another origin, links that work for three seconds), and a server
+without Ghostscript and Poppler. A PDF is chosen in the form, uploaded in parts,
+processed by the cron command, read, and saved again without a changed byte.
+Also: going on after a lost connection and after a reload; refusals; a failed
+step; text, page count and cover made in the browser, also after an interruption;
+English and Arabic; 320 pixels wide; a strict content policy; axe without errors.
+Compared by hand on six private real PDFs of up to 112 pages: the text made in the
+browser holds 69 to 100% of the words that the server reads. One of them has fonts
+that neither can read.
+
 **Untested:** the viewer with a real screen reader and with people who depend on one
 (automatic checks find only part of the problems); printing on paper, and printing
 on phones; the viewer on a real iPhone or Android phone, and in Safari itself
-(Playwright's WebKit is not the same); swipes and pinches in WebKit; the viewer
-together with the Laravel package and real S3 storage (planned with the reading page); a real shared host; Amazon S3 itself and other commercial storage;
-the upload client in real browsers (planned with the viewer); nginx, Apache and
-PHP-FPM (only PHP's own server was used); uploads of hundreds of megabytes; a
+(Playwright's WebKit is not the same); swipes and pinches in WebKit;
+a real shared host; Amazon S3 itself and other commercial storage; nginx, Apache
+and PHP-FPM (only PHP's own server was used); uploads of hundreds of megabytes; a
 queue worker killed during a job; Redis and other queues than "database" and
 "sync".
 
@@ -84,6 +95,5 @@ of it because of security advisories.
 Known limit: a PDF with a damaged object index is refused, even where some PDF
 programs could still open it.
 
-**Not built yet:** the page with the upload form, the browser's part of the
-no-tools fallback (the server's part is done), and the page on which readers find
-the viewer.
+Known limit: vertical text, as in some Japanese books, gets imprecise places when
+the browser reads it.

@@ -39,3 +39,5 @@ services:
     command: [--access, flipbook, --secret, flipbook-secret, --health, /health, posix, /data]
     tmpfs: [/data]
     healthcheck: { test: ["CMD", "wget", "-qO-", "http://127.0.0.1:7070/health"], interval: 3s, retries: 40 }
+  # Another one for docker/test-site.sh, so that it can run beside docker/test.sh.
+  s3-site: { extends: { service: s3 } }

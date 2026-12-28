@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { after, before, beforeEach, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
-import { Sha256, UploadError, upload } from '../../resources/js/uploader.mjs';
+import { Sha256, UploadError, upload } from '../../resources/js/uploader.js';
 
 const s3 = Boolean(process.env.S3_ENDPOINT);
 const script = fileURLToPath(new URL('../Support/site.php', import.meta.url));
