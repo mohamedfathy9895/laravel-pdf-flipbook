@@ -26,7 +26,7 @@ final class DatabaseTest extends TestCase
     public function test_the_tables_can_be_removed_and_made_again(): void
     {
         $migration = require __DIR__.'/../../database/migrations/2026_01_01_000001_create_flipbook_tables.php';
-        $tables = ['flipbook_publications', 'flipbook_versions', 'flipbook_pages'];
+        $tables = ['flipbook_publications', 'flipbook_versions', 'flipbook_pages', 'flipbook_tasks'];
 
         $migration->down();
         foreach ($tables as $table) {

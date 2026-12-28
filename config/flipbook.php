@@ -23,6 +23,7 @@ return [
     'poppler' => [
         'pdftotext' => env('FLIPBOOK_PDFTOTEXT', 'pdftotext'),
         'pdfinfo' => env('FLIPBOOK_PDFINFO', 'pdfinfo'),
+        'pdftoppm' => env('FLIPBOOK_PDFTOPPM', 'pdftoppm'),
         'timeout' => (int) env('FLIPBOOK_POPPLER_TIMEOUT', 300),
     ],
 
@@ -34,6 +35,28 @@ return [
         'above_megabytes' => (int) env('FLIPBOOK_COMPRESS_ABOVE_MEGABYTES', 20),
         'dpi' => 150,
         'jpeg_quality' => 75,
+    ],
+
+    /*
+    | How uploaded PDFs are processed:
+    | "cron"  - by Laravel's scheduler, or by calling "flipbook:process" from
+    |           cron. Nothing has to run all the time.
+    | "queue" - by a queue worker that is always running.
+    | "seconds" is how long one cron run keeps starting new steps.
+    */
+    'processing' => [
+        'mode' => env('FLIPBOOK_PROCESSING', 'cron'),
+        'seconds' => (int) env('FLIPBOOK_PROCESSING_SECONDS', 50),
+        'connection' => env('FLIPBOOK_QUEUE_CONNECTION'),
+        'queue' => env('FLIPBOOK_QUEUE'),
+    ],
+
+    /*
+    | The disk for new uploads, and the folder on it for the files made from them.
+    */
+    'storage' => [
+        'disk' => env('FLIPBOOK_DISK', 'local'),
+        'folder' => env('FLIPBOOK_FOLDER', 'flipbook'),
     ],
 
 ];

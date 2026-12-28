@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace FlipbookKit\Models;
 
+use FlipbookKit\Compression\Outcome;
+use FlipbookKit\Processing\Step;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -21,7 +23,18 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $web_path the compressed copy, when there is one
  * @property int|null $web_bytes
  * @property string|null $cover_path
+ * @property string|null $share_path the 1200 x 630 image for link previews
  * @property int|null $page_count null when no tool could tell
+ * @property string|null $text_source "server", "browser", or null when there is no text
+ * @property Outcome|null $compression
+ * @property Step|null $step the step to run next, or the one that failed
+ * @property int $progress 0 to 100
+ * @property int $attempts times the current step was started
+ * @property string|null $claim
+ * @property int|null $claimed_until
+ * @property string|null $error_code
+ * @property array<string, int|string>|null $error_details values for the message
+ * @property string|null $error_log technical detail, for administrators only
  */
 final class Version extends Model
 {
@@ -31,11 +44,15 @@ final class Version extends Model
         'number', 'status', 'disk', 'original_path', 'original_bytes', 'web_path', 'web_bytes', 'cover_path', 'page_count',
     ];
 
-    protected $attributes = ['status' => 'pending'];
+    protected $hidden = ['claim', 'claimed_until', 'error_log'];
+
+    protected $attributes = ['status' => 'pending', 'step' => 'check', 'progress' => 0, 'attempts' => 0];
 
     protected $casts = [
         'number' => 'integer', 'status' => VersionStatus::class, 'original_bytes' => 'integer',
-        'web_bytes' => 'integer', 'page_count' => 'integer',
+        'web_bytes' => 'integer', 'page_count' => 'integer', 'compression' => Outcome::class,
+        'step' => Step::class, 'progress' => 'integer', 'attempts' => 'integer', 'claimed_until' => 'integer',
+        'error_details' => 'array',
     ];
 
     /** @return BelongsTo<Publication, $this> */
@@ -48,5 +65,20 @@ final class Version extends Model
     public function pages(): HasMany
     {
         return $this->hasMany(Page::class)->orderBy('number');
+    }
+
+    /** Why processing failed, for the publisher, in the language of the application. */
+    public function errorMessage(): ?string
+    {
+        return $this->error_code === null ? null
+            : (string) __('flipbook::'.$this->error_code, $this->error_details ?? []);
+    }
+
+    /** Where a file made from this version is kept. The same name each time, so a retry replaces it. */
+    public function pathFor(string $file): string
+    {
+        $folder = trim((string) config('flipbook.storage.folder'), '/');
+
+        return ltrim("$folder/{$this->publication_id}/{$this->number}/$file", '/');
     }
 }

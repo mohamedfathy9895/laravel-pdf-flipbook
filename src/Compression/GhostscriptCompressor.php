@@ -149,8 +149,8 @@ final class GhostscriptCompressor implements Compressor
      */
     private function run(array $arguments, float $timeout): array
     {
-        $process = new Process([$this->binary, ...$arguments], timeout: $timeout);
         try {
+            $process = new Process([$this->binary, ...$arguments], timeout: $timeout);
             $process->run();
 
             return [$process->getExitCode() ?? 1, $process->getOutput(), $process->getErrorOutput().$process->getOutput()];

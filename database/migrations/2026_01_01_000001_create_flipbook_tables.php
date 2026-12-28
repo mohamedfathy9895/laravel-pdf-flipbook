@@ -32,7 +32,22 @@ return new class extends Migration
             $table->string('web_path')->nullable();
             $table->unsignedBigInteger('web_bytes')->nullable();
             $table->string('cover_path')->nullable();
+            $table->string('share_path')->nullable();
             $table->unsignedInteger('page_count')->nullable();
+            $table->string('text_source', 10)->nullable();
+            $table->string('compression', 20)->nullable();
+            // Processing: the step to run next, or the one that failed. Null
+            // when none is left.
+            $table->string('step', 20)->nullable()->default('check');
+            $table->unsignedTinyInteger('progress')->default(0);
+            $table->unsignedInteger('attempts')->default(0);
+            // Whoever holds the claim works on the version. Times are Unix
+            // seconds, so that daylight saving cannot move them.
+            $table->string('claim', 32)->nullable();
+            $table->unsignedBigInteger('claimed_until')->nullable();
+            $table->string('error_code', 60)->nullable();
+            $table->json('error_details')->nullable();
+            $table->text('error_log')->nullable();
             $table->timestamps();
             $table->unique(['publication_id', 'number']);
         });
@@ -48,10 +63,19 @@ return new class extends Migration
             $table->json('lines');
             $table->unique(['version_id', 'number']);
         });
+
+        // When cron and the queue worker last ran, and the lock of the cron command.
+        Schema::create('flipbook_tasks', function (Blueprint $table) {
+            $table->string('name', 40)->primary();
+            $table->unsignedBigInteger('last_run_at')->nullable();
+            $table->string('claim', 32)->nullable();
+            $table->unsignedBigInteger('claimed_until')->nullable();
+        });
     }
 
     public function down(): void
     {
+        Schema::dropIfExists('flipbook_tasks');
         Schema::dropIfExists('flipbook_pages');
         Schema::dropIfExists('flipbook_versions');
         Schema::dropIfExists('flipbook_publications');

@@ -16,6 +16,18 @@ final class PageCounter
         private readonly float $timeout = 60,
     ) {}
 
+    public function available(): bool
+    {
+        if ($this->ghostscript?->available()) {
+            return true;
+        }
+        try {
+            return $this->pdfinfo !== '' && (new Process([$this->pdfinfo, '-v'], timeout: 15))->run() === 0;
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
     /** Number of pages, or null when no tool can tell. */
     public function count(string $pdf): ?int
     {
