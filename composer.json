@@ -1,0 +1,19 @@
+{
+    "name": "mohamedfathy9895/flipbook-kit",
+    "description": "Publish a PDF as a flipbook whose articles can be searched, shared and measured, on your own server.",
+    "type": "library",
+    "license": "MIT",
+    "require": {
+        "php": "^8.2",
+        "ext-mbstring": "*",
+        "ext-zlib": "*",
+        "symfony/process": "^7.0 || ^8.0"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.5 || ^12.0"
+    },
+    "autoload": { "psr-4": { "FlipbookKit\\": "src/" } },
+    "autoload-dev": { "psr-4": { "FlipbookKit\\Tests\\": "tests/" } },
+    "scripts": { "test": "phpunit" },
+    "config": { "sort-packages": true }
+}

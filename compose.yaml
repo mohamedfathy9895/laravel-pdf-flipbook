@@ -1,0 +1,7 @@
+services:
+  php:
+    build: docker
+    volumes: [".:/app"]
+    environment:
+      # Fail, rather than skip, when Poppler is missing.
+      FLIPBOOK_REQUIRE_TOOLS: "1"
