@@ -1,0 +1,151 @@
+<?php
+
+declare(strict_types=1);
+
+namespace FlipbookKit\Http;
+
+use FlipbookKit\Models\Publication;
+use FlipbookKit\Models\PublicationState;
+use FlipbookKit\Models\Version;
+use FlipbookKit\Models\VersionStatus;
+use FlipbookKit\Processing\BrowserSupplied;
+use Illuminate\Auth\AuthenticationException;
+use Illuminate\Contracts\Config\Repository;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\Request;
+
+/** The pages for publishers: all publications, a new one, and the settings of one. */
+final class DashboardController
+{
+    public const PER_PAGE = 20;
+
+    public function __construct(
+        private readonly Access $access,
+        private readonly Assets $assets,
+        private readonly BrowserSupplied $browser,
+        private readonly Factory $views,
+        private readonly UrlGenerator $urls,
+        private readonly Repository $config,
+    ) {}
+
+    public function index(Request $request): View
+    {
+        $this->signedIn($request);
+        $mayAdd = $this->access->mayPublish($request, null);
+        $found = $this->mine($request, $request->integer('before'));
+        // Sites may let people change some publications, but add none.
+        abort_unless($mayAdd || $found->isNotEmpty(), 403);
+        $more = $found->count() > self::PER_PAGE;
+        $shown = $found->take(self::PER_PAGE)->load('latestVersion');
+
+        return $this->views->make('flipbook::dashboard', [
+            'assets' => $this->assets,
+            'mayAdd' => $mayAdd,
+            'publications' => $shown->map(fn (Publication $publication): array => [
+                'publication' => $publication,
+                'state' => $publication->stateNow()->value,
+                'work' => $this->work($publication->latestVersion),
+            ]),
+            'newest' => $request->integer('before') > 0,
+            'older' => $more ? $shown->last()?->id : null,
+        ]);
+    }
+
+    /** The form that uploads a PDF. With ?version= it shows how the processing goes. */
+    public function create(Request $request): View
+    {
+        $this->signedIn($request);
+        $version = $request->integer('version') > 0 ? Version::query()->find($request->integer('version')) : null;
+        // Whoever may only change a publication can still finish the work on its PDF.
+        abort_unless($this->access->mayPublish($request, null)
+            || ($version?->publication !== null && $this->access->mayPublish($request, $version->publication)), 403);
+
+        return $this->views->make('flipbook::publish', [
+            'assets' => $this->assets,
+            'megabytes' => (int) $this->config->get('flipbook.limits.max_megabytes'),
+            'pages' => (int) $this->config->get('flipbook.limits.max_pages'),
+            'options' => ['url' => $this->base(), 'words' => __('flipbook::pages.progress')],
+        ]);
+    }
+
+    public function edit(Request $request, int $publication): View
+    {
+        $this->signedIn($request);
+        $publication = Publication::query()->find($publication);
+        // The same answer for "not there" and "not yours".
+        abort_unless($publication !== null && $this->access->mayPublish($request, $publication), 404);
+
+        return $this->views->make('flipbook::edit', [
+            'assets' => $this->assets,
+            'publication' => $publication,
+            'online' => $publication->current_version_id !== null,
+            'work' => $this->work($publication->latestVersion),
+            'options' => [
+                'url' => $this->base(),
+                'publication' => PublicationController::describe($publication),
+                'words' => __('flipbook::pages.settings'),
+            ],
+        ]);
+    }
+
+    /**
+     * What is still to be done, or null.
+     *
+     * @return array{text: string, action: string, url: string}|null
+     */
+    private function work(?Version $version): ?array
+    {
+        if ($version === null) {
+            return null;
+        }
+        [$text, $action] = match ($version->status) {
+            VersionStatus::Failed => [$version->errorMessage() ?? __('flipbook::pages.work.failed'), 'solve'],
+            VersionStatus::Pending, VersionStatus::Processing => [__('flipbook::pages.work.processing', ['percent' => $version->progress]), 'follow'],
+            VersionStatus::Ready => $this->browser->wanted($version) === [] ? [null, null] : [__('flipbook::pages.work.wanted'), 'finish'],
+        };
+
+        return $text === null ? null : [
+            'text' => (string) $text, 'action' => (string) __("flipbook::pages.work.$action"),
+            'url' => $this->urls->route('flipbook.publish', ['version' => $version->id]),
+        ];
+    }
+
+    /**
+     * The newest first, and one more than a page holds when there are others.
+     * The gate is asked about each, because it may decide differently for each.
+     *
+     * @return Collection<int, Publication>
+     */
+    private function mine(Request $request, int $before): Collection
+    {
+        $found = new Collection;
+        $all = Publication::query()->when($before > 0, static fn ($query) => $query->where('id', '<', $before));
+        foreach ($all->lazyByIdDesc(100) as $publication) {
+            if ($this->access->mayPublish($request, $publication)) {
+                $found->push($publication);
+                if ($found->count() > self::PER_PAGE) {
+                    break;
+                }
+            }
+        }
+
+        return $found;
+    }
+
+    /** Laravel then leads to the page for signing in. */
+    private function signedIn(Request $request): void
+    {
+        if ($request->user() === null) {
+            throw new AuthenticationException;
+        }
+    }
+
+    /** The address under which the scripts find all others. */
+    private function base(): string
+    {
+        return $this->urls->route('flipbook.dashboard');
+    }
+}

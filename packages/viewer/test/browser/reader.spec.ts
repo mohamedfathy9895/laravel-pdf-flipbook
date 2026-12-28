@@ -138,6 +138,9 @@ for (const theme of ['light', 'dark'] as const) {
     await audit(page);
     await page.getByRole('radio', { name: 'Scroll' }).check();
     await page.evaluate(() => window.viewer.setZoom(1.5));
+    // axe wants something in the scrolling area that takes the focus. The book around
+    // it does, and scrolls it ("the keys scroll the pages"), but axe sees only the link.
+    await page.locator('.fbk-scroll .fbk-link').first().waitFor({ state: 'attached' });
     await audit(page);
     await named(page, 'Print…').click();
     await audit(page);

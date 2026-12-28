@@ -1,14 +1,9 @@
 import { readFile, writeFile } from 'node:fs/promises';
-import { AxeBuilder } from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import { makePdf } from '../support/pdf.ts';
-import { cron, origins, publish, seesSpread, signIn, test, type Kind } from './site.ts';
+import { audit, cron, origins, publish, seesSpread, signIn, test, type Kind } from './site.ts';
 
 const texts = (count: number) => Array.from({ length: count }, (_, i) => ({ text: `Words of page ${i + 1}` }));
-const audit = async (page: Page): Promise<void> => {
-  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
-  expect(violations.map(({ id, nodes }) => [id, nodes.map(({ html }) => html)])).toEqual([]);
-};
 const version = (page: Page): string => new URL(page.url()).searchParams.get('version')!;
 
 for (const kind of ['local', 's3'] as Kind[]) {
@@ -83,12 +78,12 @@ test('bare: the browser makes what the server cannot', async ({ page }) => {
 
 test('bare: work that was cut off goes on when the page is opened again', async ({ page }) => {
   await signIn(page, 'bare');
-  await page.goto(`${origins.bare}/flipbook`);
+  await page.goto(`${origins.bare}/flipbook/new`);
   await page.getByLabel('PDF file').setInputFiles({ name: 'cut.pdf', mimeType: 'application/pdf', buffer: makePdf(texts(6)) });
   let cut = true;
   await page.route(/\/pages\/4$/, (route) => (cut ? undefined : route.continue()));
-  await page.getByRole('button', { name: 'Upload and publish' }).click();
-  await expect(page.getByRole('status')).toContainText(/processed|online|21 pages/);
+  await page.getByRole('button', { name: 'Upload' }).click();
+  await expect(page.getByRole('status')).toContainText(/processed|opened|online|21 pages/);
   await expect(async () => { await cron(page, 'bare'); await expect(page.getByRole('status')).toContainText('text and cover', { timeout: 4_000 }); }).toPass();
   await expect.poll(() => page.getByRole('progressbar').evaluate((bar: HTMLProgressElement) => bar.value)).toBe(0.5);
   await audit(page);
@@ -102,10 +97,10 @@ test('bare: work that was cut off goes on when the page is opened again', async 
 
 test('bare: too many pages are refused once they are counted', async ({ page }) => {
   await signIn(page, 'bare');
-  await page.goto(`${origins.bare}/flipbook`);
+  await page.goto(`${origins.bare}/flipbook/new`);
   await page.getByLabel('PDF file').setInputFiles({ name: 'long.pdf', mimeType: 'application/pdf', buffer: makePdf(texts(21)) });
-  await page.getByRole('button', { name: 'Upload and publish' }).click();
-  await expect(page.getByRole('status')).toContainText(/processed|online|21 pages/);
+  await page.getByRole('button', { name: 'Upload' }).click();
+  await expect(page.getByRole('status')).toContainText(/processed|opened|online|21 pages/);
   await expect(async () => { await cron(page, 'bare'); await expect(page.getByRole('status')).toHaveText('The PDF has 21 pages. The limit on this site is 20.', { timeout: 4_000 }); }).toPass();
   await expect(page.getByRole('link', { name: 'Read it' })).toHaveCount(0);
 });
@@ -118,19 +113,19 @@ async function sendParts(page: Page, file: string): Promise<{ arrived: () => str
   let broken = true;
   page.on('response', (response) => { const part = /\/parts\/(\d+)$/.exec(response.url()); if (part && response.ok()) parts.add(part[1]!); });
   await page.route(/\/parts\/1$/, (route) => (broken ? route.abort('connectionfailed') : route.continue()));
-  await page.goto(`${origins.local}/flipbook`);
+  await page.goto(`${origins.local}/flipbook/new`);
   await page.getByLabel('PDF file').setInputFiles(file);
-  await page.getByRole('button', { name: 'Upload and publish' }).click();
+  await page.getByRole('button', { name: 'Upload' }).click();
   await expect.poll(() => [...parts]).toEqual(['0']);
   return { arrived: () => { const all = [...parts]; parts.clear(); return all; }, mend: () => { broken = false; } };
 }
 
 test('a lost connection is waited out', async ({ page }, info) => {
   const { arrived, mend } = await sendParts(page, info.outputPath('parts.pdf'));
-  await expect(page.getByRole('button', { name: 'Upload and publish' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Upload' })).toBeDisabled();
   await page.waitForTimeout(1_000);
   mend();
-  await expect(page.getByRole('status')).toContainText(/processed|online/);
+  await expect(page.getByRole('status')).toContainText(/processed|opened|online/);
   expect(arrived()).toEqual(['0', '1', '2']);
   expect(new URL(page.url()).search).toMatch(/^\?version=\d+$/);
 });
@@ -144,21 +139,21 @@ test('after a reload the same file goes on where it stopped', async ({ page }, i
   // Only now, or the page from before could still send the part.
   mend();
   await page.getByLabel('PDF file').setInputFiles(file);
-  await page.getByRole('button', { name: 'Upload and publish' }).click();
-  await expect(page.getByRole('status')).toContainText(/processed|online/);
+  await page.getByRole('button', { name: 'Upload' }).click();
+  await expect(page.getByRole('status')).toContainText(/processed|opened|online/);
   expect(arrived()).toEqual(['1', '2']);
 });
 
 test('refusals are explained, and the form can be used again', async ({ page }) => {
   await signIn(page, 'local');
-  await page.goto(`${origins.local}/flipbook`);
+  await page.goto(`${origins.local}/flipbook/new`);
   const file = page.getByLabel('PDF file');
   await file.setInputFiles({ name: 'photo.pdf', mimeType: 'application/pdf', buffer: Buffer.from('not a PDF') });
-  await page.getByRole('button', { name: 'Upload and publish' }).click();
+  await page.getByRole('button', { name: 'Upload' }).click();
   await expect(page.getByRole('status')).toHaveText('This file is not a PDF.');
   await expect(file).toBeEnabled();
   await page.context().clearCookies({ name: 'user' });
-  await page.getByRole('button', { name: 'Upload and publish' }).click();
+  await page.getByRole('button', { name: 'Upload' }).click();
   await expect(page.getByRole('status')).toContainText('no longer signed in');
 });
 
@@ -166,20 +161,20 @@ test('a step that failed can be tried again or left out', async ({ page }) => {
   await signIn(page, 'local');
   const asked: string[] = [];
   let failed = true;
-  const answer = { id: 7, step: 'cover', progress: 70, can_skip: true, publication: { url: `${origins.local}/read/x` } };
+  const answer = { id: 7, step: 'cover', progress: 70, can_skip: true, publication: { id: 3, state: 'published', url: `${origins.local}/read/x` } };
   await page.route(/versions\/7\//, async (route) => {
     const action = route.request().url().split('/').pop()!;
     if (action !== 'status') { asked.push(action); failed = action === 'retry'; }
     await route.fulfill({ json: failed ? { ...answer, status: 'failed', error: 'The cover image could not be made.', wanted: [] } : { ...answer, status: 'ready', error: null, wanted: [] } });
   });
-  await page.goto(`${origins.local}/flipbook?version=7`);
+  await page.goto(`${origins.local}/flipbook/new?version=7`);
   await expect(page.getByRole('status')).toHaveText('The cover image could not be made.');
   await expect(page.getByLabel('PDF file')).toBeHidden();
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect.poll(() => asked).toEqual(['retry']);
   await page.getByRole('button', { name: 'Continue without this step' }).click();
   await expect(page.getByRole('status')).toHaveText('The PDF is online.');
-  await page.getByRole('link', { name: 'Publish another PDF' }).click();
+  await page.getByRole('link', { name: 'Upload another PDF' }).click();
   await expect(page.getByLabel('PDF file')).toBeEnabled();
 });
 
@@ -196,8 +191,8 @@ test('an Arabic site, a phone, and what automatic checks find', async ({ page })
   await page.reload();
   await expect(page.getByRole('button', { name: 'الصفحة التالية' })).toBeVisible();
   await audit(page);
-  await page.goto(`${origins.local}/flipbook`);
-  await expect(page.getByRole('heading')).toHaveText('نشر ملف PDF');
+  await page.goto(`${origins.local}/flipbook/new`);
+  await expect(page.getByRole('heading')).toHaveText('رفع ملف PDF');
   await expect(page.getByLabel('من اليمين إلى اليسار')).toBeChecked();
   await expect(page.getByLabel('ملف PDF')).toBeEnabled();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);

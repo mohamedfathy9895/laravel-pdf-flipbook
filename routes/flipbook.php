@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use FlipbookKit\Http\DashboardController;
 use FlipbookKit\Http\FileController;
 use FlipbookKit\Http\PageController;
 use FlipbookKit\Http\PublicationController;
@@ -15,7 +16,9 @@ Route::middleware((array) config('flipbook.routes.middleware'))
     ->where(['publication' => '[0-9]{1,18}', 'version' => '[0-9]{1,18}', 'number' => '[0-9]{1,9}', 'token' => '[0-9a-f]{40}'])
     ->group(function (): void {
         // For publishers. Each controller asks FlipbookKit\Http\Access.
-        Route::get('/', [PageController::class, 'publish'])->name('publish');
+        Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('new', [DashboardController::class, 'create'])->name('publish');
+        Route::get('publications/{publication}/edit', [DashboardController::class, 'edit'])->name('publications.edit');
         Route::post('uploads', [UploadController::class, 'start'])->name('uploads.start');
         Route::get('uploads/{token}', [UploadController::class, 'status'])->name('uploads.status');
         Route::post('uploads/{token}/parts/{number}', [UploadController::class, 'part'])->name('uploads.part');

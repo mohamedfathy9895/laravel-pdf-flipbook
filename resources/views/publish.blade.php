@@ -11,6 +11,7 @@
 </head>
 <body class="publishing">
 <main>
+    <nav><a href="{{ route('flipbook.dashboard') }}">{{ __('flipbook::pages.dashboard.heading') }}</a></nav>
     <h1>{{ __('flipbook::pages.publish.heading') }}</h1>
     <form data-flipbook="{{ json_encode($options) }}">
         {{-- Turned on by the script, without which nothing could be sent. --}}
@@ -29,6 +30,12 @@
                 <legend>{{ __('flipbook::pages.publish.direction') }}</legend>
                 @foreach (['ltr', 'rtl'] as $value)
                     <label class="choice"><input type="radio" name="direction" value="{{ $value }}" @checked($value === $direction)> {{ __("flipbook::pages.publish.$value") }}</label>
+                @endforeach
+            </fieldset>
+            <fieldset class="field">
+                <legend>{{ __('flipbook::pages.publish.after') }}</legend>
+                @foreach (['published', 'draft'] as $value)
+                    <label class="choice"><input type="radio" name="state" value="{{ $value }}" @checked($value === 'published')> {{ __("flipbook::pages.publish.$value") }}</label>
                 @endforeach
             </fieldset>
             <button type="submit">{{ __('flipbook::pages.publish.send') }}</button>

@@ -1,0 +1,106 @@
+// The page with the settings of a publication: see resources/views/edit.blade.php.
+const { send } = await import(`./uploader.js${new URL(import.meta.url).search}`);
+
+const form = document.querySelector('form');
+const { url, publication, words } = JSON.parse(form.dataset.flipbook);
+const { title, direction, state, date, password, open, fields } = form.elements;
+const find = (id) => document.getElementById(id);
+const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+/** The names of the server, and our fields. */
+const FIELDS = { title, published_at: date, password };
+/** As it is on the server. */
+let saved;
+
+/** The time here, as the field wants it. */
+function toField(time) {
+  if (!time) return '';
+  const at = new Date(time);
+  return new Date(at.getTime() - at.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
+
+function fill(now) {
+  saved = now;
+  title.value = now.title;
+  document.querySelector('h1').textContent = now.title;
+  direction.value = now.direction;
+  state.value = now.state;
+  date.value = '';
+  password.value = '';
+  open.checked = false;
+  find('protected').hidden = !now.has_password;
+  find('password-about').textContent = now.has_password ? words.has_password : words.no_password;
+  follow();
+}
+
+/** Shows the fields that belong to what is chosen. */
+function follow() {
+  const planned = state.value === 'scheduled';
+  find('dated').hidden = !planned && state.value !== 'published';
+  date.required = planned;
+  find('date-about').textContent = (planned ? words.date_scheduled : words.date_published).replace(':zone', zone);
+  // A date in the past plans nothing, and one in the future is not published.
+  const fits = (value) => value && (new Date(value) > new Date()) === planned;
+  date.value = [date.value, toField(saved.published_at)].find(fits) ?? '';
+  password.disabled = open.checked;
+}
+
+/** Only what was changed, so that nothing else is touched. */
+function changes() {
+  const given = {};
+  if (title.value.trim() !== saved.title) given.title = title.value.trim();
+  if (direction.value !== saved.direction) given.direction = direction.value;
+  const dated = !find('dated').hidden && date.value !== '' && date.value !== toField(saved.published_at);
+  if (state.value !== saved.state || dated) {
+    given.state = state.value;
+    // With the time zone, which may not be that of the server.
+    if (dated || (state.value === 'scheduled' && date.value)) given.published_at = new Date(date.value).toISOString();
+  }
+  if (open.checked) given.password = null;
+  else if (password.value.trim()) given.password = password.value;
+  return given;
+}
+
+function mark(errors) {
+  for (const [name, field] of Object.entries(FIELDS)) {
+    const place = find(`${field.id}-error`);
+    const wrong = name in errors;
+    place.hidden = !wrong;
+    place.textContent = wrong ? (name === 'published_at' ? words.wrong[state.value] : words.wrong[name]) : '';
+    if (wrong) field.setAttribute('aria-invalid', 'true'); else field.removeAttribute('aria-invalid');
+  }
+  Object.entries(FIELDS).find(([name]) => name in errors)?.[1].focus();
+}
+
+form.addEventListener('change', ({ target }) => { if (target.name === 'state' || target === open) follow(); });
+
+form.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  // A date that is only half filled in looks empty.
+  if (!find('dated').hidden && date.validity.badInput) {
+    find('status').textContent = words.errors.fields;
+    mark({ published_at: [] });
+    return;
+  }
+  const given = changes();
+  const { activeElement } = document;
+  fields.disabled = true;
+  find('status').textContent = words.saving;
+  mark({});
+  let errors = {};
+  try {
+    fill(await send({ url }, 'PATCH', `publications/${saved.id}`, given));
+    find('status').textContent = words.saved;
+  } catch (error) {
+    console.error(error);
+    errors = error.fields ?? {};
+    find('status').textContent = words.errors[error.code] ?? (Object.keys(errors).length ? words.errors.fields : words.errors.other);
+  } finally {
+    fields.disabled = false;
+  }
+  // Fields that were turned off have lost it.
+  activeElement?.focus();
+  mark(errors);
+});
+
+fill(publication);
+fields.disabled = false;

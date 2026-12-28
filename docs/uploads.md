@@ -17,15 +17,20 @@ Gate::define('publish-flipbooks', function (User $user, ?Publication $publicatio
 });
 ```
 
-Only signed-in users are asked about. Whoever passes can also follow the
+Only signed-in users are asked about. With `$publication` you can decide for each
+publication; the list at `/flipbook` then shows only what this person may change.
+Whoever passes can also follow the
 processing, try a failed step again, and see versions that are not online yet.
 An upload can be continued only by the person who began it.
 
 ## The page
 
-`/flipbook` has a form for publishers. It uploads the PDF, publishes it at once, shows how the
-processing goes, and then links to the [page for readers](reading.md). A
-publisher may close it once the upload is complete.
+`/flipbook/new` has a form for publishers. It uploads the PDF, shows how the
+processing goes, and then links to the [page for readers](reading.md) and to the
+[settings](access.md#changing-it). The publisher chooses whether the PDF is
+published at once or kept as a draft, and may close the page once the upload is
+complete. The list at `/flipbook` leads back to it as long as something is left
+to do.
 
 Where the server has no Ghostscript or Poppler, this page also counts the pages
 and makes the text and the cover, in the browser. It says so, and must stay open
@@ -67,7 +72,9 @@ answer in JSON.
 
 | Address | Purpose |
 |---|---|
-| `GET /flipbook` | The page with the form |
+| `GET /flipbook` | The page with all publications |
+| `GET /flipbook/new` | The page with the form |
+| `GET publications/{id}/edit` | The page with the settings |
 | `POST uploads` | Begin or continue: `name`, `bytes`, `modified`, `title`, `direction`, `state`, `publication`, `part_bytes` |
 | `GET uploads/{id}` | Which parts have arrived |
 | `POST uploads/{id}/parts/{number}` | One part, as a form with `part` and its `sha256` |

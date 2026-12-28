@@ -95,7 +95,7 @@ return [
     /*
     | The addresses of the package. Only signed-in users who pass the gate
     | "publish-flipbooks" can upload. Until your site defines it, nobody can.
-    | "prefix" is the page with the upload form, and all that is behind it.
+    | "prefix" is the page for publishers, and all that is behind it.
     | "reader" comes before the name of a publication: /read/spring-issue
     */
     'routes' => [

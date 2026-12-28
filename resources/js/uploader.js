@@ -17,12 +17,14 @@ export class UploadError extends Error {
   /**
    * @param {string} code "aborted", "network", "signed_out", "forbidden", or the reason given by the server
    * @param {string} message for the publisher, when it came from the server
+   * @param {Record<string, string[]>} [fields] what is wrong with each field that was sent
    */
-  constructor(code, message = code, status = 0) {
+  constructor(code, message = code, status = 0, fields = {}) {
     super(message);
     this.name = 'UploadError';
     this.code = code;
     this.status = status;
+    this.fields = fields;
   }
 }
 
@@ -125,7 +127,7 @@ export async function send(options, method, path, body) {
     if (status === 401 || status === 419) throw new UploadError('signed_out', answer?.message, status);
     if (status === 403) throw new UploadError('forbidden', answer?.message, status);
     const again = status < 400 || status >= 500 || status === 408 || status === 429 || known === 'busy' || known === 'part_damaged';
-    if (!again) throw new UploadError(known ?? 'refused', answer?.message, status);
+    if (!again) throw new UploadError(known ?? 'refused', answer?.message, status, answer?.errors);
     if (tries >= TRIES) throw new UploadError(known ?? 'network', answer?.message, status);
     await wait(pause, options.signal);
     pause = Math.min(pause * 2, LONGEST_PAUSE);

@@ -1,6 +1,8 @@
+import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test as base, type Page } from '@playwright/test';
 import { spread } from '../support/book.ts';
 
+export { expect };
 export type Kind = 'local' | 's3' | 'bare';
 export const origins: Record<Kind, string> = { local: 'http://php:8123', s3: 'http://php:8124', bare: 'http://php:8125' };
 
@@ -35,20 +37,27 @@ export async function cron(page: Page, kind: Kind): Promise<void> {
 
 export const seesSpread = (page: Page, wanted: string): Promise<void> => expect.poll(() => spread(page), { timeout: 20_000 }).toBe(wanted);
 
+/** What automatic checks find. */
+export const audit = async (page: Page): Promise<void> => {
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(violations.map(({ id, nodes }) => [id, nodes.map(({ html }) => html)])).toEqual([]);
+};
+
 /** Uploads through the form. Returns the address of the reading page. */
-export async function publish(page: Page, kind: Kind, pdf: Buffer, title: string, rtl = false): Promise<string> {
+export async function publish(page: Page, kind: Kind, pdf: Buffer, title: string, rtl = false, draft = false): Promise<string> {
   await signIn(page, kind);
-  await page.goto(`${origins[kind]}/flipbook`);
+  await page.goto(`${origins[kind]}/flipbook/new`);
   await page.getByLabel('PDF file').setInputFiles({ name: 'my file.pdf', mimeType: 'application/pdf', buffer: pdf });
   await page.getByLabel('Title').fill(title);
   if (rtl) await page.getByLabel('from right to left').check();
-  await page.getByRole('button', { name: 'Upload and publish' }).click();
-  await expect(page.getByRole('status')).toContainText(/processed|online/);
+  if (draft) await page.getByLabel('keep it as a draft').check();
+  await page.getByRole('button', { name: 'Upload' }).click();
+  await expect(page.getByRole('status')).toContainText(/processed|opened|online/);
   const read = page.getByRole('link', { name: 'Read it' });
   await expect(async () => {
     await cron(page, kind);
     await expect(read).toBeVisible({ timeout: 4_000 });
   }).toPass({ timeout: 30_000 });
-  await expect(page.getByRole('status')).toHaveText('The PDF is online.');
+  await expect(page.getByRole('status')).toHaveText(draft ? 'The PDF is ready. It is a draft that only publishers can see.' : 'The PDF is online.');
   return (await read.getAttribute('href'))!;
 }

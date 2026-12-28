@@ -6,7 +6,6 @@ namespace FlipbookKit\Http;
 
 use FlipbookKit\Models\Publication;
 use FlipbookKit\Models\Version;
-use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -15,7 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
-/** The pages that people see: one to read on, and one to publish. */
+/** The pages for readers: the publication, and the question for its password. */
 final class PageController
 {
     public function __construct(
@@ -76,26 +75,6 @@ final class PageController
 
         // The same address, with the page number that may be in it.
         return new RedirectResponse($request->fullUrl(), 303);
-    }
-
-    public function publish(Request $request): View
-    {
-        if ($request->user() === null) {
-            // Laravel then leads to the page for signing in.
-            throw new AuthenticationException;
-        }
-        abort_unless($this->access->mayPublish($request, null), 403);
-
-        return $this->views->make('flipbook::publish', [
-            'assets' => $this->assets,
-            'megabytes' => (int) $this->config->get('flipbook.limits.max_megabytes'),
-            'pages' => (int) $this->config->get('flipbook.limits.max_pages'),
-            'options' => [
-                // The page itself is the address under which all others are.
-                'url' => $this->urls->route('flipbook.publish'),
-                'words' => __('flipbook::pages.progress'),
-            ],
-        ]);
     }
 
     private function online(string $slug): Version

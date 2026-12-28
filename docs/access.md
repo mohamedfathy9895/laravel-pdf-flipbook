@@ -50,6 +50,13 @@ requests, as in every new Laravel application.
 
 ## Changing it
 
+Publishers find all their publications at `/flipbook`. The settings of each hold
+the title, the reading direction, the state, the date and the password. Dates are
+shown and entered in the time zone of the publisher's browser. The list also leads
+to PDFs that failed, are still being processed, or lack their text or cover.
+
+In code:
+
 ```php
 $publication->publish()->save();                          // now
 $publication->publish(now()->addWeek())->save();          // scheduled

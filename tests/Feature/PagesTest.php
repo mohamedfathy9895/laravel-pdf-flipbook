@@ -142,13 +142,13 @@ final class PagesTest extends ProcessingTestCase
     public function test_only_publishers_see_the_form(): void
     {
         Route::get('login', static fn (): string => 'Sign in')->name('login');
-        $this->get('/flipbook')->assertRedirect('/login');
-        $this->actingAs(new GenericUser(['id' => 'reader']))->get('/flipbook')->assertForbidden();
-        $page = $this->actingAs(new GenericUser(['id' => 'amal']))->get('/flipbook')->assertOk()->assertSee('Up to 200 MB and 1000 pages.');
+        $this->get('/flipbook/new')->assertRedirect('/login');
+        $this->actingAs(new GenericUser(['id' => 'reader']))->get('/flipbook/new')->assertForbidden();
+        $page = $this->actingAs(new GenericUser(['id' => 'amal']))->get('/flipbook/new')->assertOk()->assertSee('Up to 200 MB and 1000 pages.');
         self::assertSame('http://localhost/flipbook', $this->given($page->getContent())['url']);
 
         $this->app->setLocale('ar');
-        $this->get('/flipbook')->assertOk()->assertSee('نشر ملف PDF')->assertDontSee('flipbook::');
+        $this->get('/flipbook/new')->assertOk()->assertSee('رفع ملف PDF')->assertDontSee('flipbook::');
     }
 
     public function test_both_languages_have_the_same_texts(): void

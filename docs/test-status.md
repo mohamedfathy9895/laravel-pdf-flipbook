@@ -95,6 +95,10 @@ of it because of security advisories.
 Known limit: a PDF with a damaged object index is refused, even where some PDF
 programs could still open it.
 
+Known limit: in the scrolling view of a PDF without links, axe reports
+"scrollable-region-focusable". The keyboard does scroll there, because the book
+around the area takes the focus; this is tested.
+
 Known limit: vertical text, as in some Japanese books, gets imprecise places when
 the browser reads it.
 
@@ -109,5 +113,13 @@ settings that make no sense. In Chromium, Firefox and WebKit, with local files a
 with S3: a password entered by keyboard and mouse, then the withdrawal of the
 publication; axe without errors.
 
-**Untested:** the limit on guessing behind a real proxy, and with Redis or
+Tested the pages for publishers, on all four databases: the list, also when the site
+decides for each publication who may change it, over several pages, and with work
+that failed or was cut off. In the three browsers: a draft that gets a title, a
+date, a password and is published, by a publisher in another time zone than the
+server; mistakes and a lost sign-in; English and Arabic; 320 pixels wide; axe
+without errors.
+
+**Untested:** the list with thousands of publications of which a person may change
+only a few; the limit on guessing behind a real proxy, and with Redis or
 Memcached as the cache.

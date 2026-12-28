@@ -38,7 +38,7 @@ function reason(error) {
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
-  const { file, title, direction, fields } = form.elements;
+  const { file, title, direction, state: after, fields } = form.elements;
   const [chosen] = file.files;
   if (!chosen) return;
   fields.disabled = true;
@@ -47,7 +47,7 @@ form.addEventListener('submit', async (event) => {
   let version;
   try {
     version = await upload(chosen, {
-      url, title: title.value.trim() || undefined, direction: direction.value, state: 'published', onProgress: (share) => show(words.uploading, share),
+      url, title: title.value.trim() || undefined, direction: direction.value, state: after.value, onProgress: (share) => show(words.uploading, share),
     });
   } catch (error) {
     show(reason(error));
@@ -90,7 +90,8 @@ async function follow(id) {
 }
 
 async function finish(version) {
-  const read = link(words.read, version.publication.url);
+  const { id, url: address, state: now } = version.publication;
+  const links = [link(words.read, address), link(words.settings, `${url}/publications/${id}/edit`)];
   if (version.wanted.length) {
     busy(true);
     show(words.completing, 0);
@@ -101,12 +102,12 @@ async function finish(version) {
       // The server may have refused the PDF, now that its pages are counted.
       const { status } = await send({ url }, 'GET', `versions/${version.id}/status`);
       if (status === 'failed') return await follow(version.id);
-      return show(words.incomplete, null, read, button(words.retry, () => follow(version.id)), another());
+      return show(words.incomplete, null, ...links, button(words.retry, () => follow(version.id)), another());
     } finally {
       busy(false);
     }
   }
-  show(words.done, null, read, another());
+  show(words.done[now], null, ...links, another());
 }
 
 const another = () => link(words.another, location.pathname);

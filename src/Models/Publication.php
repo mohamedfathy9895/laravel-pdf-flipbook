@@ -8,6 +8,7 @@ use DateTimeInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 use SensitiveParameter;
@@ -24,6 +25,7 @@ use SensitiveParameter;
  * @property string|null $password_hash
  * @property int|null $current_version_id
  * @property Version|null $currentVersion
+ * @property Version|null $latestVersion the last one uploaded, whether or not it is online
  */
 final class Publication extends Model
 {
@@ -68,6 +70,12 @@ final class Publication extends Model
     public function currentVersion(): BelongsTo
     {
         return $this->belongsTo(Version::class);
+    }
+
+    /** @return HasOne<Version, $this> */
+    public function latestVersion(): HasOne
+    {
+        return $this->hasOne(Version::class)->ofMany('number', 'max');
     }
 
     /** Decided by the date, so nothing has to run when the time comes. */

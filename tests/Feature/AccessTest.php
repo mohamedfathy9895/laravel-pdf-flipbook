@@ -75,7 +75,7 @@ final class AccessTest extends ProcessingTestCase
 
     public function test_no_route_is_forgotten_here(): void
     {
-        $publishers = ['publish', 'uploads.start', 'uploads.status', 'uploads.part', 'uploads.finish', 'uploads.cancel',
+        $publishers = ['dashboard', 'publish', 'publications.edit', 'uploads.start', 'uploads.status', 'uploads.part', 'uploads.finish', 'uploads.cancel',
             'versions.status', 'versions.retry', 'versions.skip', 'versions.page-count', 'versions.page', 'versions.cover',
             'publications.show', 'publications.update'];
         // Those of filesOf(), the page itself, and "check", which needs a signature.
