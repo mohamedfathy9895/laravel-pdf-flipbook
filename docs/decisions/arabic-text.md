@@ -7,6 +7,9 @@ Poppler 24.02 on Arabic PDFs.
 
 - **Text and positions** come from Poppler (`pdftotext -bbox`), after a repair
   of joined letters, with our own reading order.
+- **Text is read from the uploaded original, before compression.** Ghostscript
+  rewrites fonts: on a real 84-page magazine, the text read from the compressed
+  copy differed on every page.
 - **Quotes** are shared by position. The browser sends the page and the area
   selected; the server takes the words from its own stored text. Quote text
   sent by a browser is never trusted.
