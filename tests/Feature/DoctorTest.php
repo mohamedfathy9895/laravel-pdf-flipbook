@@ -4,17 +4,43 @@ declare(strict_types=1);
 
 namespace FlipbookKit\Tests\Feature;
 
+use FlipbookKit\Doctor\DeliveryCheck;
 use FlipbookKit\Doctor\Doctor;
 use FlipbookKit\Doctor\Finding;
 use FlipbookKit\Doctor\Level;
 use FlipbookKit\Processing\Claim;
 use FlipbookKit\Processing\TaskLog;
+use GuzzleHttp\Promise\PromiseInterface;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\TestWith;
 
 final class DoctorTest extends ProcessingTestCase
 {
+    /** @var array<string, string>|null what the web server adds to the answers of the site, or null when it is down */
+    private ?array $server = [];
+
+    private int $status = 0;
+
+    /** The doctor calls the site over HTTP. Here the site answers without a web server. */
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Http::preventStrayRequests();
+        Http::fake(function (Request $request): PromiseInterface {
+            if ($this->server === null) {
+                throw new ConnectionException('Connection refused');
+            }
+            $range = $request->header('Range')[0] ?? '';
+            $answer = $this->get($request->url(), $this->status === 200 ? [] : ['Range' => $range]);
+
+            return Http::response($answer->streamedContent(), $answer->getStatusCode(), $this->server + $answer->headers->all());
+        });
+    }
+
     public function test_a_good_server_passes(): void
     {
         app(TaskLog::class)->ran(TaskLog::CRON);
@@ -61,6 +87,27 @@ final class DoctorTest extends ProcessingTestCase
     public function test_upload_limits_of_php(array $ini, Level $level, string $message): void
     {
         $this->assertFinding('Uploads', $level, $message, $ini + ['file_uploads' => '1']);
+    }
+
+    public function test_the_web_server_is_asked_for_part_of_a_file(): void
+    {
+        $this->assertFinding('Web server', Level::Ok, 'Sends parts of files');
+        $this->server = ['x-flipbook-upload-limit' => '65536'];
+        $this->assertFinding('Web server', Level::Error, '0.1 MB');
+        $this->server = ['x-flipbook-upload-limit' => ''];
+        $this->assertFinding('Web server', Level::Warning, 'another answer');
+        $this->server = null;
+        $this->assertFinding('Web server', Level::Warning, 'Connection refused');
+        [$this->server, $this->status] = [[], 200];
+        $this->assertFinding('Web server', Level::Warning, 'Does not send parts');
+    }
+
+    public function test_only_the_doctor_can_use_its_address(): void
+    {
+        $this->app['filesystem']->disk('books')->put('secret.txt', 'secret');
+        $this->get('/flipbook/check?path=secret.txt')->assertForbidden();
+        $url = $this->app['url']->temporarySignedRoute('flipbook.check', now()->addMinute(), ['path' => 'flipbook/a'], false);
+        $this->get(str_replace('flipbook%2Fa', 'secret.txt', $url))->assertForbidden();
     }
 
     #[TestWith(['no-such-disk'])]
@@ -146,7 +193,7 @@ final class DoctorTest extends ProcessingTestCase
     {
         $doctor = app(Doctor::class);
         if ($ini !== []) {
-            $doctor = new Doctor(app('config'), app('db')->connection(), app('filesystem'), app(TaskLog::class), $ini);
+            $doctor = new Doctor(app('config'), app('db')->connection(), app('filesystem'), app(TaskLog::class), app(DeliveryCheck::class), $ini);
         }
 
         return iterator_to_array($doctor->examine(), false);

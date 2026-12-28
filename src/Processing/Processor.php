@@ -10,6 +10,7 @@ use FlipbookKit\Limits\PdfRejected;
 use FlipbookKit\Models\Publication;
 use FlipbookKit\Models\Version;
 use FlipbookKit\Models\VersionStatus;
+use FlipbookKit\Storage\VersionFiles;
 use Illuminate\Contracts\Bus\Dispatcher as Bus;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Contracts\Events\Dispatcher as Events;
@@ -30,6 +31,7 @@ final class Processor
         private readonly Bus $bus,
         private readonly Events $events,
         private readonly ExceptionHandler $errors,
+        private readonly VersionFiles $files,
         public readonly int $seconds,
         private readonly bool $queued = false,
         private readonly ?string $connection = null,
@@ -88,6 +90,8 @@ final class Processor
             }
             $this->finish($version, $claim, $changes);
         } catch (ClaimLost) {
+            $this->clearDeleted($version);
+
             return RunResult::Busy;
         } catch (Throwable $e) {
             return $this->fail($version, $claim, $step, $e);
@@ -124,6 +128,8 @@ final class Processor
         // A save that was rolled back leaves the model ahead of the database.
         $saved = $version->fresh();
         if ($saved === null) {
+            $this->files->remove($version);
+
             return RunResult::Busy;
         }
         $version->setRawAttributes($saved->getAttributes(), true);
@@ -157,6 +163,14 @@ final class Processor
         $this->submit($version);
 
         return true;
+    }
+
+    /** A step may have saved a file after the publisher deleted the version. */
+    private function clearDeleted(Version $version): void
+    {
+        if (! Version::query()->whereKey($version->id)->exists()) {
+            $this->files->remove($version);
+        }
     }
 
     /** A listener of the site that fails must not stop the processing. */

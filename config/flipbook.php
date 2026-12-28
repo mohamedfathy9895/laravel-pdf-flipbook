@@ -52,11 +52,37 @@ return [
     ],
 
     /*
-    | The disk for new uploads, and the folder on it for the files made from them.
+    | The disk for PDFs and the files made from them, and the folder on it. The
+    | disk may be S3 or compatible: see docs/storage.md. Readers then get links
+    | that stop working after "link_minutes"; the viewer asks for a new one.
     */
     'storage' => [
         'disk' => env('FLIPBOOK_DISK', 'local'),
         'folder' => env('FLIPBOOK_FOLDER', 'flipbook'),
+        'link_minutes' => (float) env('FLIPBOOK_LINK_MINUTES', 60),
+    ],
+
+    /*
+    | PDFs arrive in parts, so that a lost connection costs little and the
+    | upload limits of PHP do not matter.
+    | "disk"             - for the parts. Sites with several web servers need a
+    |                      disk that all of them share.
+    | "part_megabytes"   - the largest part. PHP's own limits can make it smaller.
+    | "keep_hours"       - how long an upload may rest before it is removed.
+    */
+    'uploads' => [
+        'disk' => env('FLIPBOOK_UPLOADS_DISK', 'local'),
+        'part_megabytes' => (int) env('FLIPBOOK_UPLOAD_PART_MEGABYTES', 5),
+        'keep_hours' => (int) env('FLIPBOOK_UPLOAD_KEEP_HOURS', 24),
+    ],
+
+    /*
+    | The addresses of the package. Only signed-in users who pass the gate
+    | "publish-flipbooks" can upload. Until your site defines it, nobody can.
+    */
+    'routes' => [
+        'prefix' => env('FLIPBOOK_PREFIX', 'flipbook'),
+        'middleware' => ['web'],
     ],
 
 ];

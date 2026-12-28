@@ -6,6 +6,7 @@ namespace FlipbookKit\Models;
 
 use FlipbookKit\Compression\Outcome;
 use FlipbookKit\Processing\Step;
+use FlipbookKit\Storage\VersionFiles;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -54,6 +55,11 @@ final class Version extends Model
         'step' => Step::class, 'progress' => 'integer', 'attempts' => 'integer', 'claimed_until' => 'integer',
         'error_details' => 'array',
     ];
+
+    protected static function booted(): void
+    {
+        self::deleted(static fn (self $version) => app(VersionFiles::class)->remove($version));
+    }
 
     /** @return BelongsTo<Publication, $this> */
     public function publication(): BelongsTo

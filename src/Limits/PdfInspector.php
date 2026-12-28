@@ -30,8 +30,7 @@ final class PdfInspector
         }
         $this->checkSize($bytes);
 
-        // Readers accept a PDF whose header starts within the first 1024 bytes.
-        if (! str_contains((string) file_get_contents($path, length: 1024), '%PDF-')) {
+        if (! $this->looksLikePdf($path)) {
             throw new PdfRejected(Rejection::NotAPdf);
         }
         try {
@@ -49,6 +48,13 @@ final class PdfInspector
         }
 
         return $pages;
+    }
+
+    /** Whether a file, or its first part, begins like a PDF. */
+    public function looksLikePdf(string $path): bool
+    {
+        // Readers accept a PDF whose header starts within the first 1024 bytes.
+        return str_contains((string) file_get_contents($path, length: 1024), '%PDF-');
     }
 
     /** Also used before an upload starts, with the size the browser states. */

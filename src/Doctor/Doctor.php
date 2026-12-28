@@ -8,6 +8,7 @@ use FlipbookKit\Models\Version;
 use FlipbookKit\Models\VersionStatus;
 use FlipbookKit\Processing\ShareImage;
 use FlipbookKit\Processing\TaskLog;
+use FlipbookKit\Uploads\PartSize;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Filesystem\Factory;
 use Illuminate\Database\ConnectionInterface;
@@ -29,6 +30,7 @@ final class Doctor
         private readonly ConnectionInterface $database,
         private readonly Factory $disks,
         private readonly TaskLog $tasks,
+        private readonly DeliveryCheck $delivery,
         private readonly array $ini = [],
     ) {}
 
@@ -39,7 +41,11 @@ final class Doctor
         yield $this->images();
         yield $this->uploads();
         yield $this->temporaryFolder();
-        yield $this->disk();
+        $disk = $this->disk();
+        yield $disk;
+        if ($disk->level !== Level::Error) {
+            yield from $this->delivery->examine();
+        }
         $tables = $this->tables();
         yield $tables;
         if ($tables->level === Level::Ok) {
@@ -97,16 +103,13 @@ final class Doctor
         if (! filter_var($this->ini('file_uploads'), FILTER_VALIDATE_BOOLEAN)) {
             return new Finding('Uploads', Level::Error, 'PHP refuses all uploads.', 'Set file_uploads = On in php.ini.');
         }
-        $file = $this->bytes('upload_max_filesize');
-        $post = $this->bytes('post_max_size');
-        // A post_max_size of 0 means no limit.
-        $limit = $post > 0 ? min($file, $post) : $file;
+        $limit = PartSize::phpLimit($this->ini);
         $size = round($limit / self::MEGABYTE, 1).' MB';
         if ($limit < self::MEGABYTE) {
             return new Finding('Uploads', Level::Error, "PHP accepts only $size at a time.", 'Set upload_max_filesize and post_max_size to 2M or more in php.ini.');
         }
 
-        return new Finding('Uploads', Level::Ok, "PHP accepts $size at a time. (Read from ".(php_ini_loaded_file() ?: 'the defaults of PHP').'; the web server may use another php.ini.)');
+        return new Finding('Uploads', Level::Ok, "PHP accepts $size at a time on the command line. Larger PDFs arrive in parts.");
     }
 
     private function temporaryFolder(): Finding
@@ -145,7 +148,7 @@ final class Doctor
         try {
             $schema = $this->database->getSchemaBuilder();
             $missing = array_filter(
-                ['flipbook_publications', 'flipbook_versions', 'flipbook_pages', 'flipbook_tasks'],
+                ['flipbook_publications', 'flipbook_versions', 'flipbook_pages', 'flipbook_tasks', 'flipbook_uploads', 'flipbook_upload_parts'],
                 static fn (string $table): bool => ! $schema->hasTable($table),
             );
         } catch (Throwable $e) {
@@ -241,11 +244,6 @@ final class Doctor
             $seconds < 7200 => intdiv($seconds, 60).' minutes ago',
             default => intdiv($seconds, 3600).' hours ago',
         };
-    }
-
-    private function bytes(string $setting): int
-    {
-        return ini_parse_quantity($this->ini($setting));
     }
 
     private function ini(string $setting): string

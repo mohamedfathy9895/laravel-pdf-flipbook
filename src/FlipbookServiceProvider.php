@@ -7,8 +7,10 @@ namespace FlipbookKit;
 use FlipbookKit\Compression\Compressor;
 use FlipbookKit\Compression\GhostscriptCompressor;
 use FlipbookKit\Compression\NullCompressor;
+use FlipbookKit\Console\CleanCommand;
 use FlipbookKit\Console\DoctorCommand;
 use FlipbookKit\Console\ProcessCommand;
+use FlipbookKit\Doctor\DeliveryCheck;
 use FlipbookKit\Doctor\Doctor;
 use FlipbookKit\Extraction\PopplerExtractor;
 use FlipbookKit\Limits\PageCounter;
@@ -17,6 +19,8 @@ use FlipbookKit\Processing\CoverRenderer;
 use FlipbookKit\Processing\Processor;
 use FlipbookKit\Processing\Steps;
 use FlipbookKit\Processing\TaskLog;
+use FlipbookKit\Storage\VersionFiles;
+use FlipbookKit\Uploads\Uploads;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Bus\Dispatcher as Bus;
 use Illuminate\Contracts\Console\Kernel;
@@ -65,15 +69,25 @@ final class FlipbookServiceProvider extends ServiceProvider
             $app->make(Bus::class),
             $app->make('events'),
             $app->make(ExceptionHandler::class),
+            $app->make(VersionFiles::class),
             // Longer than any step: the main program, plus counting and copying.
             $this->number('ghostscript.timeout') + $this->number('poppler.timeout') + 600,
             $this->text('processing.mode') === 'queue',
             $this->text('processing.connection') ?: null,
             $this->text('processing.queue') ?: null,
         ));
+        $this->app->bind(Uploads::class, fn ($app) => new Uploads(
+            $app->make('filesystem'),
+            $app->make(PdfInspector::class),
+            $app->make(Processor::class),
+            $this->text('uploads.disk'),
+            $this->number('uploads.part_megabytes') * self::MEGABYTE,
+            $this->number('uploads.keep_hours') * 3600,
+        ));
         $this->app->bind(TaskLog::class, fn ($app) => new TaskLog($app->make('db')->connection()));
         $this->app->bind(Doctor::class, fn ($app) => new Doctor(
             $app->make('config'), $app->make('db')->connection(), $app->make('filesystem'), $app->make(TaskLog::class),
+            $app->make(DeliveryCheck::class),
         ));
     }
 
@@ -81,11 +95,12 @@ final class FlipbookServiceProvider extends ServiceProvider
     {
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
         $this->loadTranslationsFrom(__DIR__.'/../lang', 'flipbook');
+        $this->loadRoutesFrom(__DIR__.'/../routes/flipbook.php');
 
         $this->app->make('events')->listen(Looping::class, $this->noteWorker(...));
 
         if ($this->app->runningInConsole()) {
-            $this->commands([ProcessCommand::class, DoctorCommand::class]);
+            $this->commands([ProcessCommand::class, CleanCommand::class, DoctorCommand::class]);
             $this->callAfterResolving(Schedule::class, $this->schedule(...));
             $this->publishes([__DIR__.'/../config/flipbook.php' => $this->app->configPath('flipbook.php')], 'flipbook-config');
             $this->publishes([__DIR__.'/../lang' => $this->app->langPath('vendor/flipbook')], 'flipbook-lang');
@@ -94,6 +109,7 @@ final class FlipbookServiceProvider extends ServiceProvider
 
     private function schedule(Schedule $schedule): void
     {
+        $schedule->call(fn () => $this->app->make(Kernel::class)->call('flipbook:clean'))->name('flipbook:clean')->hourly();
         if ($this->text('processing.mode') !== 'cron') {
             return;
         }

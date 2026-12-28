@@ -21,6 +21,21 @@ final class WorkFolder
         }
     }
 
+    /** Removes the folders of runs that were killed. No run takes a day. */
+    public static function clean(): int
+    {
+        $count = 0;
+        foreach (glob(sys_get_temp_dir().DIRECTORY_SEPARATOR.'flipbook-work-*', GLOB_ONLYDIR) ?: [] as $folder) {
+            if (is_link($folder) || ! preg_match('/flipbook-work-[0-9a-f]{16}$/D', $folder) || (int) @filemtime($folder) > time() - 86400) {
+                continue;
+            }
+            array_map(static fn (string $file): bool => @unlink($file), glob($folder.DIRECTORY_SEPARATOR.'*') ?: []);
+            $count += (int) @rmdir($folder);
+        }
+
+        return $count;
+    }
+
     public function path(string $name): string
     {
         return $this->folder.DIRECTORY_SEPARATOR.$name;

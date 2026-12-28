@@ -25,3 +25,10 @@ services:
     environment: { POSTGRES_DB: flipbook, POSTGRES_PASSWORD: flipbook }
     tmpfs: [/var/lib/postgresql/data]
     healthcheck: { test: ["CMD", "pg_isready", "-h127.0.0.1", "-Upostgres"], interval: 3s, retries: 40 }
+
+  # Storage that works like S3, also in memory.
+  s3:
+    image: versity/versitygw:v1.12.0
+    command: [--access, flipbook, --secret, flipbook-secret, --health, /health, posix, /data]
+    tmpfs: [/data]
+    healthcheck: { test: ["CMD", "wget", "-qO-", "http://127.0.0.1:7070/health"], interval: 3s, retries: 40 }

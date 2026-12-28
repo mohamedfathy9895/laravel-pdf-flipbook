@@ -48,6 +48,9 @@ Each step is one job. Keep `php artisan queue:work` running.
 
 ## From your own code
 
+Uploads through the browser are handed over by themselves: see
+[uploads.md](uploads.md). For a PDF that your site already has:
+
 ```php
 $processor = app(\FlipbookKit\Processing\Processor::class);
 

@@ -25,14 +25,19 @@ final class DatabaseTest extends TestCase
 
     public function test_the_tables_can_be_removed_and_made_again(): void
     {
-        $migration = require __DIR__.'/../../database/migrations/2026_01_01_000001_create_flipbook_tables.php';
-        $tables = ['flipbook_publications', 'flipbook_versions', 'flipbook_pages', 'flipbook_tasks'];
+        $files = glob(__DIR__.'/../../database/migrations/*.php') ?: [];
+        $migrations = array_map(static fn (string $file): object => require $file, $files);
+        $tables = ['flipbook_publications', 'flipbook_versions', 'flipbook_pages', 'flipbook_tasks', 'flipbook_uploads', 'flipbook_upload_parts'];
 
-        $migration->down();
+        foreach (array_reverse($migrations) as $migration) {
+            $migration->down();
+        }
         foreach ($tables as $table) {
             self::assertFalse(Schema::hasTable($table));
         }
-        $migration->up();
+        foreach ($migrations as $migration) {
+            $migration->up();
+        }
         foreach ($tables as $table) {
             self::assertTrue(Schema::hasTable($table));
         }

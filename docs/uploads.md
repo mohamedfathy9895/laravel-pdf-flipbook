@@ -1,0 +1,73 @@
+# Uploading PDFs
+
+PDFs arrive in parts of up to 5 MB, or less when PHP accepts less. So a server
+with a limit of 2 MB can still take a PDF of 200 MB, and a lost connection costs
+one part, not the whole upload.
+
+## Who may upload
+
+Nobody, until your site says so. In the `boot` method of a service provider:
+
+```php
+use FlipbookKit\Models\Publication;
+use Illuminate\Support\Facades\Gate;
+
+Gate::define('publish-flipbooks', function (User $user, ?Publication $publication = null) {
+    return $user->is_admin; // $publication is null for a new publication
+});
+```
+
+Only signed-in users are asked about. Whoever passes can also follow the
+processing, try a failed step again, and see versions that are not online yet.
+An upload can be continued only by the person who began it.
+
+## In the browser
+
+`resources/js/uploader.mjs` needs no other package:
+
+```js
+import { upload } from './uploader.mjs';
+
+const version = await upload(input.files[0], {
+  title: 'Spring issue',
+  direction: 'ltr',                     // or 'rtl'
+  // publication: 12,                   // to replace the PDF of a publication
+  onProgress: (share) => { bar.value = share; },
+});
+```
+
+It waits out lost connections. After a reload of the page, choosing the same
+file again goes on where the upload stopped, for 24 hours
+(`FLIPBOOK_UPLOAD_KEEP_HOURS`). When it gives up, it throws an `UploadError` with
+a `code` and, where the server gave one, a message for the publisher.
+
+## Addresses
+
+They begin with `/flipbook` (`FLIPBOOK_PREFIX`), use the `web` middleware and
+answer in JSON.
+
+| Address | Purpose |
+|---|---|
+| `POST uploads` | Begin or continue: `name`, `bytes`, `modified`, `title`, `direction`, `publication`, `part_bytes` |
+| `GET uploads/{id}` | Which parts have arrived |
+| `POST uploads/{id}/parts/{number}` | One part, as a form with `part` and its `sha256` |
+| `POST uploads/{id}/finish` | Done: the `sha256` of the whole file |
+| `DELETE uploads/{id}` | Give up |
+| `GET versions/{id}/status` | Progress, and the message of a failure |
+| `POST versions/{id}/retry`, `skip` | After a failure |
+| `POST versions/{id}/page-count`, `pages/{number}`, `cover` | From the browser, where the server has no Ghostscript or Poppler |
+| `GET versions/{id}/source` | For readers: the address of the PDF, and when it stops working |
+| `GET versions/{id}/files/{file}` | `document.pdf`, `cover.jpg` or `share.jpg` |
+
+Every request can be repeated safely.
+
+## Good to know
+
+- Some proxies accept less than PHP does (nginx: 1 MB, unless
+  `client_max_body_size` is set). The uploader notices and sends smaller parts.
+- The parts are put together during the last request. On S3 that includes
+  sending the whole PDF there.
+- The parts wait on the disk `local`. A site with several web servers needs a
+  disk that all of them share: `FLIPBOOK_UPLOADS_DISK`.
+- Uploads that were given up are removed by `flipbook:clean`, which Laravel's
+  scheduler runs every hour, and whenever somebody begins a new upload.

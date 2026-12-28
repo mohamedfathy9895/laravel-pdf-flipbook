@@ -34,8 +34,23 @@ Run by hand in a new Laravel application: the real scheduler; a real queue
 worker (MariaDB); a killed run; four processes sharing 12 PDFs on MySQL and on
 PostgreSQL, where each of the 60 steps ran exactly once; six private real PDFs.
 
-**Untested:** a real shared host; PHP upload limits as the web server sees them
-(the doctor reads those of the command line); a disk that is really on S3; a
+Tested uploads, on all four databases: parts in any order, going on after a
+reload, limits before and during, damaged parts and files, somebody else's
+upload, people without the right, repeated and simultaneous requests, disk
+errors, cancelling, clean-up. Also with the real JavaScript client (in Node) and
+a real PHP server that accepts 2 MB per request: a server killed in the middle,
+lost answers, damaged parts, a proxy with a lower limit, protection against
+forged requests, then processing by the cron command alone.
+
+Tested reading: ranges on local files, on a disk without links, and on S3 (with
+VersityGW, a compatible server); signed links that run out, and new ones; the
+CORS rules in `storage.md`; who may read; files removed with their publication.
+`flipbook:doctor` finds missing ranges, low limits of the web server and missing
+CORS rules.
+
+**Untested:** a real shared host; Amazon S3 itself and other commercial storage;
+the upload client in real browsers (planned with the viewer); nginx, Apache and
+PHP-FPM (only PHP's own server was used); uploads of hundreds of megabytes; a
 queue worker killed during a job; Redis and other queues than "database" and
 "sync".
 
@@ -46,6 +61,5 @@ of it because of security advisories.
 Known limit: a PDF with a damaged object index is refused, even where some PDF
 programs could still open it.
 
-**Not built yet:** resumable uploads, S3 storage, the doctor's checks of range
-requests and CORS, the browser's part of the no-tools fallback (the server's
+**Not built yet:** the page with the upload form, the browser's part of the no-tools fallback (the server's
 part is done), the viewer and its controls, accessibility, PDF links, themes and languages.

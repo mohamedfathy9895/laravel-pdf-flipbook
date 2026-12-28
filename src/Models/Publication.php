@@ -32,6 +32,10 @@ final class Publication extends Model
         self::creating(function (self $publication): void {
             $publication->slug = self::freeSlug($publication->slug ?? $publication->title);
         });
+        // One by one, because the database would leave their files behind.
+        self::deleting(function (self $publication): void {
+            $publication->versions()->get()->each->delete();
+        });
     }
 
     /** @return HasMany<Version, $this> */
