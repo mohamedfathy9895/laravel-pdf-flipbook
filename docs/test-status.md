@@ -102,7 +102,7 @@ around the area takes the focus; this is tested.
 Known limit: vertical text, as in some Japanese books, gets imprecise places when
 the browser reads it.
 
-## Milestone 2: Publications, articles and sharing (in progress)
+## Milestone 2: Publications, articles and sharing (complete)
 
 Tested who may read, on all four databases: each state, with and without a
 password, for guests, signed-in people, members and publishers, on every route
@@ -143,7 +143,15 @@ In the three browsers: QR codes read back by a decoder (also with Arabic and ver
 links); the address given to each network; copying, also where the browser refuses; a
 page shared by one reader and opened by another; what publishers save and send.
 
-**Untested:** whether each network still accepts its address, as they are never
+Tested videos, on all four databases: every form of address; places beyond the page;
+files in parts, their type, size and ranges; copies for a new PDF; files removed when
+nothing plays them; every state. In the three browsers: places in both directions of
+reading, zoomed and in every view; a place drawn with the mouse; the keyboard; nothing
+loaded before the button is pressed; a film recorded by the browser, uploaded and played
+from the site and from S3 (Chromium and Firefox, as WebKit records no WebM here).
+
+**Untested:** the real players of YouTube and Vimeo, which the tests replace with a page
+of their own; MP4 films; places drawn with a finger; whether each network still accepts its address, as they are never
 called by the tests; QR codes scanned from paper; the list of programs of a phone;
 the list with thousands of publications of which a person may change
 only a few; the limit on guessing behind a real proxy, and with Redis or

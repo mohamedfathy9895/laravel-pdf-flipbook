@@ -5,6 +5,7 @@ declare(strict_types=1);
 use FlipbookKit\Http\ArticleController;
 use FlipbookKit\Http\DashboardController;
 use FlipbookKit\Http\FileController;
+use FlipbookKit\Http\HotspotController;
 use FlipbookKit\Http\PageController;
 use FlipbookKit\Http\PublicationController;
 use FlipbookKit\Http\ShortLinkController;
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware((array) config('flipbook.routes.middleware'))
     ->prefix((string) config('flipbook.routes.prefix'))
     ->name('flipbook.')
-    ->where(['publication' => '[0-9]{1,18}', 'version' => '[0-9]{1,18}', 'article' => '[0-9]{1,18}', 'number' => '[0-9]{1,9}', 'token' => '[0-9a-f]{40}'])
+    ->where(['publication' => '[0-9]{1,18}', 'version' => '[0-9]{1,18}', 'article' => '[0-9]{1,18}', 'video' => '[0-9]{1,18}', 'number' => '[0-9]{1,9}', 'token' => '[0-9a-f]{40}'])
     ->group(function (): void {
         // For publishers. Each controller asks FlipbookKit\Http\Access.
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
@@ -40,6 +41,11 @@ Route::middleware((array) config('flipbook.routes.middleware'))
         Route::delete('articles/{article}', [ArticleController::class, 'destroy'])->name('articles.destroy');
         Route::post('articles/{article}/image', [ArticleController::class, 'picture'])->name('articles.picture');
 
+        Route::get('publications/{publication}/videos', [DashboardController::class, 'videos'])->name('publications.videos');
+        Route::post('publications/{publication}/videos', [HotspotController::class, 'store'])->name('videos.store');
+        Route::patch('videos/{video}', [HotspotController::class, 'update'])->name('videos.update');
+        Route::delete('videos/{video}', [HotspotController::class, 'destroy'])->name('videos.destroy');
+
         Route::get('versions/{version}/status', [VersionController::class, 'status'])->name('versions.status');
         Route::post('versions/{version}/retry', [VersionController::class, 'retry'])->name('versions.retry');
         Route::post('versions/{version}/skip', [VersionController::class, 'skip'])->name('versions.skip');
@@ -53,6 +59,7 @@ Route::middleware((array) config('flipbook.routes.middleware'))
         Route::get('versions/{version}/source', [FileController::class, 'source'])->name('source');
         Route::get('versions/{version}/pages/{number}/text', [FileController::class, 'text'])->name('text');
         Route::get('versions/{version}/files/{file}', [FileController::class, 'file'])->name('files');
+        Route::get('videos/{video}/file', [HotspotController::class, 'file'])->name('videos.file');
         Route::get('articles/{article}/{file}', [ArticleController::class, 'file'])->name('articles.file');
         Route::post('publications/{publication}/links', [ShortLinkController::class, 'create'])->name('links.create');
         Route::get('check', [FileController::class, 'check'])->name('check');

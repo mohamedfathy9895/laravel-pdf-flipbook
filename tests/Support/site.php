@@ -62,7 +62,7 @@ $signIn = static function (Request $request, Closure $next) {
     $response = $next($request);
     // As strict as docs/viewer.md says that it may be.
     $response->headers->set('Content-Security-Policy', "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; worker-src 'self'; "
-        ."font-src 'self' data:; img-src 'self' blob:; form-action 'self'; base-uri 'none'; connect-src 'self' ".getenv('S3_ENDPOINT'));
+        ."font-src 'self' data:; img-src 'self' blob:; form-action 'self'; base-uri 'none'; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; media-src 'self' ".getenv('S3_ENDPOINT')."; connect-src 'self' ".getenv('S3_ENDPOINT'));
 
     return $response;
 };

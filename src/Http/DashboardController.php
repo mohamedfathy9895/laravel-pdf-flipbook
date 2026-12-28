@@ -114,6 +114,23 @@ final class DashboardController
         ]);
     }
 
+    /** Videos on the pages of the PDF that is online or, before that, the latest. */
+    public function videos(Request $request, int $publication): View
+    {
+        $publication = $this->access->published($request, $publication);
+        $version = $publication->currentVersion ?? $publication->latestVersion;
+
+        return $this->views->make('flipbook::videos', [
+            'assets' => $this->assets, 'publication' => $publication, 'version' => $version,
+            'megabytes' => (int) $this->config->get('flipbook.limits.max_video_megabytes'),
+            'options' => [
+                'url' => $this->base(), 'publication' => $publication->id, 'version' => $version?->id, 'pages' => $version?->page_count,
+                'videos' => $version?->hotspots()->get()->map(HotspotController::describe(...))->all() ?? [],
+                'words' => __('flipbook::pages.video_editor') + ['errors' => __('flipbook::pages.settings.errors')],
+            ],
+        ]);
+    }
+
     /** What publishers pass on to authors and readers: links, QR codes, pictures and a text. */
     public function share(Request $request, int $publication): View
     {

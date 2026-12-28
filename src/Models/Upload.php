@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder;
 
 /**
- * A PDF that is arriving in parts.
+ * A PDF or a video that is arriving in parts.
  *
  * @property int $id
  * @property string $token its public name
@@ -18,6 +18,7 @@ use Illuminate\Database\Query\Builder;
  * @property string $direction
  * @property PublicationState $state
  * @property int|null $publication_id null when a new publication is to be made
+ * @property int|null $hotspot_id for a video instead of a PDF
  * @property int $bytes
  * @property int $part_bytes size of every part but the last
  * @property string $disk
@@ -33,7 +34,7 @@ final class Upload extends Model
 
     protected $casts = [
         'state' => PublicationState::class,
-        'publication_id' => 'integer', 'bytes' => 'integer', 'part_bytes' => 'integer', 'expires_at' => 'integer',
+        'publication_id' => 'integer', 'hotspot_id' => 'integer', 'bytes' => 'integer', 'part_bytes' => 'integer', 'expires_at' => 'integer',
         'claimed_until' => 'integer', 'version_id' => 'integer',
     ];
 

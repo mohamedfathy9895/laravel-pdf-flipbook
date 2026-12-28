@@ -52,6 +52,7 @@ export const en: Strings = {
   noText: 'This page has no text that can be read out.',
   linkInside: 'Go to another page',
   newWindow: 'opens in a new window',
+  playVideo: (title) => `Play the video: ${title}`,
   errors: {
     network: 'The document could not be loaded. Please check your connection.',
     refused: 'You do not have access to this document.',

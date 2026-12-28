@@ -10,6 +10,7 @@ enum Rejection: string
     case Empty = 'empty';
     case TooLarge = 'too_large';
     case NotAPdf = 'not_a_pdf';
+    case NotAVideo = 'not_a_video';
     case Damaged = 'damaged';
     case Encrypted = 'encrypted';
     case TooManyPages = 'too_many_pages';

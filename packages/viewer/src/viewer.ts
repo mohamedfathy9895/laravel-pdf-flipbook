@@ -9,6 +9,7 @@ import { Shelf } from './shelf.ts';
 import { Single } from './single.ts';
 import type { Pdf } from './source.ts';
 import { clamp, type Desk, type View, type ViewName } from './view.ts';
+import { Videos, type Video } from './videos.ts';
 import { Zoom } from './zoom.ts';
 
 export interface Options {
@@ -21,8 +22,10 @@ export interface Options {
   /** The page to begin with, from 1. */
   page?: number;
   doublePages?: DoublePages;
-  /** What screen readers say about the links of the PDF, in the language of the site. */
-  words?: LinkWords;
+  /** What screen readers say about links and videos, in the language of the site. */
+  words?: Partial<LinkWords>;
+  /** Videos that lie on the pages. */
+  videos?: Video[];
   /** Address of the folder "pdfjs". By default it is beside this file. */
   pdfjs?: string;
   /** Gives up opening the book. */
@@ -42,7 +45,7 @@ export interface Events {
 
 const STEP = 1.5;
 const LINE = 80;
-const WORDS: LinkWords = { linkInside: 'Go to another page', newWindow: 'opens in a new window' };
+const WORDS: LinkWords = { linkInside: 'Go to another page', newWindow: 'opens in a new window', playVideo: (title) => `Play the video: ${title}`, close: 'Close' };
 
 /** Opens a PDF inside an element, which must have a height. */
 export async function open(root: HTMLElement, options: Options): Promise<Viewer> {
@@ -95,10 +98,14 @@ export class Viewer {
     this.#leaves = leaves;
     this.#listeners = listeners;
     this.#failed = (error) => emit(listeners, 'error', error);
-    const links = new Links(pdf.document, (page) => this.goTo(page), options.words ?? WORDS);
+    const words = { ...WORDS, ...options.words };
+    const links = new Links(pdf.document, (page) => this.goTo(page), words);
+    const videos = new Videos(options.videos ?? [], root, words);
+    this.#stop.push(() => videos.destroy());
+    const overlay = { on: async (leaf: Leaf) => [...videos.on(leaf), ...await links.on(leaf).catch(() => [])] };
     this.#desk = {
       root, leaves, direction: this.direction,
-      shelf: (holders) => new Shelf(pdf.document, leaves, holders, this.#failed, links),
+      shelf: (holders) => new Shelf(pdf.document, leaves, holders, this.#failed, overlay),
       turned: () => this.#turned(),
       zoomed: () => emit(listeners, 'zoom', this.zoom),
     };

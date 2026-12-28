@@ -66,7 +66,8 @@ told why and can try again. `reader.destroy()` leaves the element as it was.
 | `page` | The page to begin with, from 1 |
 | `doublePages` | Pages that hold two: `"auto"` (default) splits a wide page when the other pages are half as wide, `"split"` splits all wide pages, `"keep"` none |
 | `pdfjs` | The address of the folder `pdfjs` |
-| `words` | For `open()` only: what screen readers say about links, `{ linkInside, newWindow }` |
+| `videos` | Videos on the pages, `[{ page, x, y, width, height, title }]` with one of `youtube` (its code), `vimeo` (its number) and `src` (the address of a file). Places are shares of the page from its top left corner, 0 to 1. Nothing is loaded before the button is pressed |
+| `words` | For `open()` only: what is said about links and videos, `{ linkInside, newWindow, playVideo, close }` |
 | `signal` | An `AbortSignal` that gives up opening |
 
 ## The open book
@@ -122,7 +123,8 @@ contrast of at least 4.5 to 1.
 The viewer works with a strict `Content-Security-Policy`. It needs
 `script-src 'self' 'wasm-unsafe-eval'`, `style-src 'self'`, `worker-src 'self'`,
 `font-src 'self' data:`, `img-src 'self' blob:`, and in `connect-src` the
-address of the storage.
+address of the storage. For videos also `frame-src https://www.youtube-nocookie.com
+https://player.vimeo.com`, and `media-src` for files.
 
 ## Printing
 

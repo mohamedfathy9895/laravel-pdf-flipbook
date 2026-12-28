@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace FlipbookKit\Models;
 
 use DateTimeInterface;
+use FlipbookKit\Events\PublicationPublished;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -53,6 +54,17 @@ final class Publication extends Model
                 $publication->published_at ??= now()->getTimestamp();
             }
         });
+        $tell = static function (self $publication): void {
+            if ($publication->state === PublicationState::Published) {
+                event(new PublicationPublished($publication));
+            }
+        };
+        self::created($tell);
+        self::updated(static function (self $publication) use ($tell): void {
+            if ($publication->wasChanged(['state', 'published_at'])) {
+                $tell($publication);
+            }
+        });
         // One by one, because the database would leave their files behind.
         self::deleting(function (self $publication): void {
             $publication->articles()->get()->each->delete();
@@ -86,7 +98,8 @@ final class Publication extends Model
 
     /**
      * Shows readers this PDF. Articles go back to the pages they had in it, when
-     * it was online before; otherwise see FlipbookKit\Articles\Relocator.
+     * it was online before; otherwise see FlipbookKit\Articles\Relocator. A new PDF
+     * begins with the videos of the one before.
      */
     public function putOnline(Version $version): void
     {
@@ -102,6 +115,13 @@ final class Publication extends Model
                 $known = $article->version_id === null ? [$article->first_page, $article->last_page] : $places[$version->id] ?? null;
                 $article->forceFill(['places' => $places] + ($known === null ? []
                     : ['version_id' => $version->id, 'first_page' => $known[0], 'last_page' => $known[1]]))->save();
+            }
+            if ($version->online_at === null) {
+                $version->forceFill(['online_at' => now()->getTimestamp()])->save();
+                $before = $version->hotspots()->exists() ? null : Version::query()->find($this->current_version_id);
+                foreach ($before?->hotspots()->get() ?? [] as $hotspot) {
+                    $hotspot->replicate()->version()->associate($version)->save();
+                }
             }
             $this->currentVersion()->associate($version)->save();
         });

@@ -35,12 +35,13 @@ export class UploadError extends Error {
  * @param {string} [options.title] of the new publication; the file name by default
  * @param {'ltr'|'rtl'} [options.direction]
  * @param {'draft'|'published'|'private'} [options.state] of the new publication; a draft by default
+ * @param {number} [options.video] id of the place that the file is a video for: see docs/videos.md
  * @param {number} [options.publication] id of the publication whose PDF is replaced
  * @param {Record<string, string>} [options.headers] such as X-CSRF-TOKEN; Laravel's cookie is used by default
  * @param {(share: number) => void} [options.onProgress] from 0 to 1
  * @param {AbortSignal} [options.signal] stops, and keeps what has arrived for later
  * @param {number} [options.pause] the first pause after a failure, in milliseconds
- * @returns {Promise<object>} the version that is now being processed
+ * @returns {Promise<object>} the version that is now being processed, or the video
  */
 export async function upload(file, options = {}) {
   let partBytes;
@@ -64,7 +65,7 @@ export async function upload(file, options = {}) {
 async function attempt(file, options, partBytes) {
   const start = await send(options, 'POST', 'uploads', {
     name: file.name, bytes: file.size, modified: file.lastModified, title: options.title,
-    direction: options.direction, state: options.state, publication: options.publication, part_bytes: partBytes,
+    direction: options.direction, state: options.state, publication: options.publication, video: options.video, part_bytes: partBytes,
   });
   const received = new Set(start.received);
   const count = Math.ceil(file.size / start.part_bytes);
@@ -90,7 +91,8 @@ async function attempt(file, options, partBytes) {
     options.onProgress?.((number + 1) / count);
   }
 
-  return (await send(options, 'POST', `uploads/${start.id}/finish`, { sha256: whole.hex() })).version;
+  const { version, video } = await send(options, 'POST', `uploads/${start.id}/finish`, { sha256: whole.hex() });
+  return version ?? video;
 }
 
 /**

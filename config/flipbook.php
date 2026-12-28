@@ -10,6 +10,7 @@ return [
     'limits' => [
         'max_megabytes' => (int) env('FLIPBOOK_MAX_MEGABYTES', 200),
         'max_pages' => (int) env('FLIPBOOK_MAX_PAGES', 1000),
+        'max_video_megabytes' => (int) env('FLIPBOOK_MAX_VIDEO_MEGABYTES', 500),
     ],
 
     /*

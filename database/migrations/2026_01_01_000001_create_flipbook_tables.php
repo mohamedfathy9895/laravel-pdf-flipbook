@@ -53,6 +53,8 @@ return new class extends Migration
             $table->string('error_code', 60)->nullable();
             $table->json('error_details')->nullable();
             $table->text('error_log')->nullable();
+            // When readers first got this PDF, in Unix seconds.
+            $table->unsignedBigInteger('online_at')->nullable();
             $table->timestamps();
             $table->unique(['publication_id', 'number']);
         });
@@ -88,6 +90,22 @@ return new class extends Migration
             $table->string('share_path')->nullable();
             $table->timestamps();
             $table->unique(['publication_id', 'slug']);
+        });
+
+        // Videos on the pages. Places are shares of the page, from its top left corner.
+        Schema::create('flipbook_hotspots', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('version_id')->constrained('flipbook_versions')->cascadeOnDelete();
+            $table->unsignedInteger('page');
+            foreach (['x', 'y', 'width', 'height'] as $name) {
+                $table->float($name, precision: 53);
+            }
+            $table->string('title');
+            // "youtube", "vimeo" or "file", and the code there or the path on the disk.
+            $table->string('provider', 10);
+            $table->string('video')->nullable();
+            $table->string('disk')->nullable();
+            $table->timestamps();
         });
 
         // Names that publications and articles had, which still lead to them.
@@ -128,6 +146,7 @@ return new class extends Migration
         Schema::dropIfExists('flipbook_tasks');
         Schema::dropIfExists('flipbook_short_links');
         Schema::dropIfExists('flipbook_redirects');
+        Schema::dropIfExists('flipbook_hotspots');
         Schema::dropIfExists('flipbook_articles');
         Schema::dropIfExists('flipbook_pages');
         Schema::dropIfExists('flipbook_versions');

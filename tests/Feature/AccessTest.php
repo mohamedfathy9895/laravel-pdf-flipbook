@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlipbookKit\Tests\Feature;
 
+use FlipbookKit\Events\PublicationPublished;
 use FlipbookKit\Http\Access;
 use FlipbookKit\Http\Passwords;
 use FlipbookKit\Models\Publication;
@@ -11,6 +12,7 @@ use FlipbookKit\Models\PublicationState;
 use FlipbookKit\Models\ShortLink;
 use FlipbookKit\Models\Version;
 use Illuminate\Auth\GenericUser;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
@@ -70,7 +72,7 @@ final class AccessTest extends ProcessingTestCase
                 self::assertSame($may, str_contains((string) $page->getContent(), 'data-flipbook'), "$who: viewer");
                 $public = $state === 'published' && ! $password;
                 if (! $may) {
-                    $page->assertDontSee("versions/{$version->id}", false)->assertDontSee('First article')->assertDontSee('Secret excerpt');
+                    $page->assertDontSee("versions/{$version->id}", false)->assertDontSee('First article')->assertDontSee('Secret excerpt')->assertDontSee('Secret video');
                 }
                 self::assertSame($public, str_contains((string) $page->getContent(), 'ld+json')
                     && str_contains((string) $page->getContent(), 'rel="canonical"'), "$who: search engines");
@@ -90,10 +92,10 @@ final class AccessTest extends ProcessingTestCase
     {
         $publishers = ['dashboard', 'publish', 'publications.edit', 'uploads.start', 'uploads.status', 'uploads.part', 'uploads.finish', 'uploads.cancel',
             'versions.status', 'versions.retry', 'versions.skip', 'versions.page-count', 'versions.page', 'versions.cover', 'versions.online', 'versions.destroy', 'publications.versions',
-            'publications.show', 'publications.update', 'publications.destroy', 'publications.articles', 'publications.share',
+            'publications.show', 'publications.update', 'publications.destroy', 'publications.articles', 'publications.share', 'publications.videos', 'videos.store', 'videos.update', 'videos.destroy',
             'articles.index', 'articles.store', 'articles.update', 'articles.destroy', 'articles.picture'];
         // Those of filesOf(), the page itself, and "check", which needs a signature.
-        $readers = ['source', 'text', 'files', 'read', 'unlock', 'article', 'article.unlock', 'sitemap', 'articles.file', 'links.create', 'short', 'check'];
+        $readers = ['source', 'text', 'files', 'read', 'unlock', 'article', 'article.unlock', 'sitemap', 'articles.file', 'videos.file', 'links.create', 'short', 'check'];
         $names = collect(Route::getRoutes()->getRoutes())->map(static fn ($route): string => (string) $route->getName())
             ->filter(static fn (string $name): bool => str_starts_with($name, 'flipbook.'))
             ->map(static fn (string $name): string => substr($name, 9))->sort()->values()->all();
@@ -108,10 +110,11 @@ final class AccessTest extends ProcessingTestCase
         $about = "/flipbook/versions/{$version->id}";
         $publication = "/flipbook/publications/{$version->publication_id}";
         $article = "/flipbook/articles/{$version->publication->articles()->firstOrFail()->id}";
+        $video = "/flipbook/videos/{$version->hotspots()->firstOrFail()->id}";
         foreach (['guest' => 401, 'member' => 404] as $who => $status) {
             $this->as($who);
             foreach ([['GET', $publication], ['PATCH', $publication], ['GET', "$about/status"], ['POST', "$about/retry"], ['POST', "$about/skip"],
-                ['POST', "$about/page-count"], ['POST', "$about/pages/1"], ['POST', "$about/cover"], ['POST', "$about/online"], ['DELETE', $about], ['GET', "$publication/pdf"], ['GET', "$publication/share"],
+                ['POST', "$about/page-count"], ['POST', "$about/pages/1"], ['POST', "$about/cover"], ['POST', "$about/online"], ['DELETE', $about], ['GET', "$publication/pdf"], ['GET', "$publication/share"], ['GET', "$publication/videos"], ['POST', "$publication/videos"], ['PATCH', $video], ['DELETE', $video],
                 ['DELETE', $publication], ['GET', "$publication/articles.json"], ['GET', "$publication/articles"], ['POST', "$publication/articles"],
                 ['PATCH', $article], ['DELETE', $article], ['POST', "$article/image"]] as [$method, $address]) {
                 self::assertSame($status, $this->json($method, $address, ['state' => 'draft'])->getStatusCode(), "$who: $method $address");
@@ -166,6 +169,10 @@ final class AccessTest extends ProcessingTestCase
     {
         $this->travelTo('2027-03-01T05:00:00Z');
         $version = $this->version('draft');
+        $told = [];
+        Event::listen(PublicationPublished::class, static function (PublicationPublished $event) use (&$told): void {
+            $told[] = gmdate('Y-m', (int) $event->publication->published_at);
+        });
         $this->change($version, ['state' => 'published'])->assertJson(['published_at' => '2027-03-01T05:00:00Z']);
         $this->travelTo('2027-04-01T05:00:00Z');
         $this->change($version, ['state' => 'draft'])->assertJson(['state' => 'draft']);
@@ -174,6 +181,8 @@ final class AccessTest extends ProcessingTestCase
 
         $this->change($version, ['state' => 'scheduled', 'published_at' => '2028-01-01T00:00:00Z'])->assertJson(['state' => 'scheduled']);
         $this->change($version, ['state' => 'published'])->assertJson(['state' => 'published', 'published_at' => '2027-04-01T05:00:00Z']);
+        $this->change($version, ['title' => 'New'])->assertOk();
+        self::assertSame(['2027-03', '2027-03', '2020-01', '2028-01', '2027-04'], $told);
     }
 
     /** @param array<string, mixed> $input */
@@ -300,6 +309,8 @@ final class AccessTest extends ProcessingTestCase
         $publication->currentVersion()->associate($version)->save();
         $article = $publication->articles()->create(['title' => 'First article', 'excerpt' => 'Secret excerpt', 'first_page' => 1]);
         Storage::disk('books')->put('article.jpg', 'picture');
+        $version->hotspots()->create(['page' => 1, 'x' => 0, 'y' => 0, 'width' => 1, 'height' => 1, 'title' => 'Secret video', 'provider' => 'file'])
+            ->forceFill(['video' => 'article.jpg', 'disk' => 'books'])->save();
         $article->forceFill(['image_disk' => 'books', 'image_path' => 'article.jpg', 'share_path' => 'article.jpg'])->save();
 
         return $version;
@@ -314,7 +325,7 @@ final class AccessTest extends ProcessingTestCase
 
         $article = "/flipbook/articles/{$version->publication->articles()->firstOrFail()->id}";
 
-        return ["$article/image.jpg", "$article/share.jpg", "$about/source", "$about/pages/1/text", "$about/files/document.pdf", "$about/files/document.pdf?download=1",
+        return ["/flipbook/videos/{$version->hotspots()->firstOrFail()->id}/file", "$article/image.jpg", "$article/share.jpg", "$about/source", "$about/pages/1/text", "$about/files/document.pdf", "$about/files/document.pdf?download=1",
             "$about/files/cover.jpg", "$about/files/share.jpg"];
     }
 

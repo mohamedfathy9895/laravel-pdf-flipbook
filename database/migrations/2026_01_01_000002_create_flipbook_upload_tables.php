@@ -23,6 +23,8 @@ return new class extends Migration
             // Of the new publication.
             $table->string('state', 20)->default('draft');
             $table->unsignedBigInteger('publication_id')->nullable();
+            // Set when it is not a PDF, but the video of a hotspot.
+            $table->unsignedBigInteger('hotspot_id')->nullable();
             $table->unsignedBigInteger('bytes');
             $table->unsignedBigInteger('part_bytes');
             $table->string('disk');
@@ -30,7 +32,7 @@ return new class extends Migration
             $table->unsignedBigInteger('expires_at')->index();
             $table->string('claim', 32)->nullable();
             $table->unsignedBigInteger('claimed_until')->nullable();
-            // Set when the upload is complete.
+            // Set when the upload is complete: the new one, or that of the hotspot.
             $table->unsignedBigInteger('version_id')->nullable();
             $table->timestamps();
         });

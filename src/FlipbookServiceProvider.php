@@ -87,6 +87,7 @@ final class FlipbookServiceProvider extends ServiceProvider
             $this->text('uploads.disk'),
             $this->number('uploads.part_megabytes') * self::MEGABYTE,
             $this->number('uploads.keep_hours') * 3600,
+            $this->number('limits.max_video_megabytes') * self::MEGABYTE,
         ));
         $this->app->bind(Assets::class, fn ($app) => new Assets($app->make('url'), $app->publicPath()));
         $this->app->bind(TaskLog::class, fn ($app) => new TaskLog($app->make('db')->connection()));

@@ -87,3 +87,9 @@ Or by `PATCH /flipbook/publications/{id}`, which changes only what is given:
 - With S3, readers get links that work for an hour (`FLIPBOOK_LINK_MINUTES`).
   A link that was given out before you withdraw a publication works until then.
 - Whoever has read a PDF may have kept a copy.
+
+## Event
+
+`FlipbookKit\Events\PublicationPublished` has a `$publication`. It is sent when a
+publisher publishes it or changes its date. Nothing runs when a scheduled date
+arrives, so look at `$publication->published_at`, which may be in the future.

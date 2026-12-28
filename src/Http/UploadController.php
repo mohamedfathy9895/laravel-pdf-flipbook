@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace FlipbookKit\Http;
 
 use FlipbookKit\Limits\PdfRejected;
+use FlipbookKit\Models\Hotspot;
 use FlipbookKit\Models\Publication;
 use FlipbookKit\Models\PublicationState;
 use FlipbookKit\Models\Upload;
@@ -35,10 +36,15 @@ final class UploadController
             'direction' => 'nullable|in:ltr,rtl',
             'state' => 'nullable|in:draft,published,private',
             'publication' => 'nullable|integer',
+            // The place of a video: see HotspotController.
+            'video' => 'nullable|integer',
             'part_bytes' => 'nullable|integer|min:1',
         ])->validate();
         $publication = null;
-        if (isset($input['publication'])) {
+        $hotspot = isset($input['video']) ? Hotspot::query()->find($input['video']) ?? abort(404) : null;
+        if ($hotspot !== null) {
+            $publication = $hotspot->version->publication;
+        } elseif (isset($input['publication'])) {
             $publication = Publication::query()->find($input['publication']);
         }
         abort_unless($this->access->mayPublish($request, $publication), $request->user() === null ? 401 : 403);
@@ -53,6 +59,7 @@ final class UploadController
             $publication,
             isset($input['part_bytes']) ? (int) $input['part_bytes'] : null,
             PublicationState::from($input['state'] ?? 'draft'),
+            $hotspot,
         )));
     }
 
@@ -89,9 +96,10 @@ final class UploadController
         }
 
         return $this->answer(function () use ($request, $upload): JsonResponse {
-            $version = $this->uploads->finish($upload, $this->checksum($request));
+            $result = $this->uploads->finish($upload, $this->checksum($request));
 
-            return new JsonResponse(['version' => VersionController::describe($version)], 201);
+            return new JsonResponse($result instanceof Hotspot ? ['video' => HotspotController::describe($result)]
+                : ['version' => VersionController::describe($result)], 201);
         });
     }
 

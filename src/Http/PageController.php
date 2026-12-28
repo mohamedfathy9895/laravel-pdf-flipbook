@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace FlipbookKit\Http;
 
 use FlipbookKit\Models\Article;
+use FlipbookKit\Models\Hotspot;
 use FlipbookKit\Models\Publication;
 use FlipbookKit\Models\Version;
 use Illuminate\Contracts\Config\Repository;
@@ -41,6 +42,7 @@ final class PageController
             return $this->moved($request, $article?->url() ?? $publication->url());
         }
         $articles = $publication->articles()->get()->each->setRelation('publication', $publication);
+        $videos = $version->hotspots()->get()->map(static fn (Hotspot $hotspot): ?array => $hotspot->forViewer())->filter()->values()->all();
         $reader = (array) $this->config->get('flipbook.reader');
         $address = fn (string $name, array $more): string => $this->urls->route("flipbook.$name", ['version' => $version->id] + $more);
 
@@ -73,7 +75,7 @@ final class PageController
                     'text' => $article === null ? $publication->title : "{$article->title} - {$publication->title}",
                     'short' => ['url' => $this->urls->route('flipbook.publications.show', $publication->id), 'article' => $article?->id],
                 ] + (is_array($reader['networks'] ?? null) ? ['networks' => array_values($reader['networks'])] : []) : false,
-            ] + ($articles->isEmpty() ? [] : ['contents' => $this->contents($articles)]),
+            ] + ($videos === [] ? [] : ['videos' => $videos]) + ($articles->isEmpty() ? [] : ['contents' => $this->contents($articles)]),
         ]));
     }
 

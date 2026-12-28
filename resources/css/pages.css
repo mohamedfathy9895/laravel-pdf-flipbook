@@ -73,6 +73,11 @@ button.plain { min-height: 32px; padding: 4px 0; background: none; color: var(--
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
 .publishing h2 { margin: 0 0 16px; font-size: 20px; line-height: 1.4; }
 .publications h3 { margin: 0 0 4px; font-size: 16px; overflow-wrap: anywhere; }
+#paper { position: relative; min-height: 80px; margin-bottom: 12px; border: 1px solid var(--line); overflow: hidden; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+#paper canvas { display: block; width: 100%; height: auto; }
+#paper div { position: absolute; border: 2px solid #1d5fb8; background: rgb(29 95 184 / 35%); outline: 1px solid #fff; }
+#paper .other { overflow: hidden; border-style: dashed; background: #fff; color: #1f2328; font-size: 12px; pointer-events: none; }
+.quarters { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 0 12px; }
 .copy { display: flex; gap: 8px; }
 .copy input { flex: 1; min-width: 0; }
 .kit .field { margin: 16px 0; }

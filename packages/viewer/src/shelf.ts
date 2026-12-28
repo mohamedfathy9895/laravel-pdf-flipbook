@@ -1,6 +1,5 @@
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
 import type { Leaf } from './leaves.ts';
-import type { Links } from './links.ts';
 import { element } from './view.ts';
 
 // Safari on phones refuses larger canvases.
@@ -16,6 +15,9 @@ export function allowedWidth(leaf: Leaf, wanted: number): number {
   return Math.max(1, Math.round(Math.min(wanted, MAX_SIDE, MAX_SIDE / ratio, Math.sqrt(MAX_AREA / ratio))));
 }
 
+/** Gives what lies over a leaf. */
+export interface Overlay { on(leaf: Leaf): Promise<HTMLElement[]> }
+
 interface Drawing { width: number; canvas: HTMLCanvasElement; links: HTMLElement | null }
 
 /**
@@ -27,14 +29,14 @@ export class Shelf {
   readonly #leaves: Leaf[];
   readonly #holders: HTMLElement[];
   readonly #onError: (error: Error) => void;
-  readonly #links: Links | null;
+  readonly #links: Overlay | null;
   readonly #drawn = new Map<number, Drawing>();
   readonly #broken = new Set<number>();
   #wanted = new Map<number, number>();
   #current: { index: number; width: number; task: RenderTask | null } | null = null;
   #closed = false;
 
-  constructor(document: PDFDocumentProxy, leaves: Leaf[], holders: HTMLElement[], onError: (error: Error) => void, links: Links | null = null) {
+  constructor(document: PDFDocumentProxy, leaves: Leaf[], holders: HTMLElement[], onError: (error: Error) => void, links: Overlay | null = null) {
     this.#document = document;
     this.#leaves = leaves;
     this.#holders = holders;

@@ -47,6 +47,10 @@ export interface LinkWords {
   linkInside: string;
   /** Added to the name of links that open a new window. */
   newWindow: string;
+  /** The name of the button that plays a video. */
+  playVideo: (title: string) => string;
+  /** Closes the video. */
+  close: string;
 }
 
 /** Makes the links of the PDF work. */

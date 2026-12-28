@@ -8,4 +8,5 @@ export { FlipbookError, fromServer, type Link, type Pdf } from './source.ts';
 export type { Strings } from './locales/strings.ts';
 export type { LinkWords } from './links.ts';
 export type { Direction, DoublePages } from './leaves.ts';
+export type { Video } from './videos.ts';
 export type { ViewName } from './view.ts';

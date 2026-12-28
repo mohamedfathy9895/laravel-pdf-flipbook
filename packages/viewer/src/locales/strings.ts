@@ -54,7 +54,6 @@ export interface Strings extends LinkWords {
   copied: string;
   copyFailed: string;
   qrSave: string;
-  close: string;
   /** Read out when other pages are seen. */
   nowPages: (pages: number[], count: number) => string;
   nowZoom: (percent: number) => string;

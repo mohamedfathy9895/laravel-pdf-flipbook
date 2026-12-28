@@ -36,6 +36,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $error_code
  * @property array<string, int|string>|null $error_details values for the message
  * @property string|null $error_log technical detail, for administrators only
+ * @property int|null $online_at when readers first got it, in Unix seconds
  */
 final class Version extends Model
 {
@@ -52,12 +53,14 @@ final class Version extends Model
     protected $casts = [
         'number' => 'integer', 'status' => VersionStatus::class, 'original_bytes' => 'integer',
         'web_bytes' => 'integer', 'page_count' => 'integer', 'compression' => Outcome::class,
-        'step' => Step::class, 'progress' => 'integer', 'attempts' => 'integer', 'claimed_until' => 'integer',
+        'step' => Step::class, 'progress' => 'integer', 'attempts' => 'integer', 'claimed_until' => 'integer', 'online_at' => 'integer',
         'error_details' => 'array',
     ];
 
     protected static function booted(): void
     {
+        // One by one, because the database would leave their files behind.
+        self::deleting(static fn (self $version) => $version->hotspots()->get()->each->delete());
         self::deleted(static fn (self $version) => app(VersionFiles::class)->remove($version));
     }
 
@@ -71,6 +74,12 @@ final class Version extends Model
     public function pages(): HasMany
     {
         return $this->hasMany(Page::class)->orderBy('number');
+    }
+
+    /** @return HasMany<Hotspot, $this> */
+    public function hotspots(): HasMany
+    {
+        return $this->hasMany(Hotspot::class)->orderBy('page')->orderBy('y')->orderBy('id');
     }
 
     /**
