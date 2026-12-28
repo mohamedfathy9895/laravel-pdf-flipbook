@@ -86,7 +86,7 @@ final class DeliveryTest extends ProcessingTestCase
         }
         $this->process($new);
         foreach ($links($old) as $link) {
-            $this->actingAs(new GenericUser(['id' => 'reader']))->get($link)->assertNotFound();
+            $this->actingAs(new GenericUser(['id' => 'reader']))->get($link)->assertStatus(410);
             $this->actingAs(new GenericUser(['id' => 'amal']))->get($link)->assertOk();
         }
         $this->get('/flipbook/versions/999999999999999999/source')->assertNotFound();

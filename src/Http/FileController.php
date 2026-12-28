@@ -7,6 +7,7 @@ namespace FlipbookKit\Http;
 use FlipbookKit\Extraction\TextQuality;
 use FlipbookKit\Models\Page;
 use FlipbookKit\Models\Version;
+use FlipbookKit\Models\VersionStatus;
 use FlipbookKit\Storage\Delivery;
 use FlipbookKit\Uploads\PartSize;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -98,7 +99,12 @@ final class FileController
     private function version(Request $request, int $id): Version
     {
         $version = Version::query()->find($id);
-        abort_unless($version !== null && $this->access->mayRead($request, $version), 404);
+        abort_if($version === null, 404);
+        if (! $this->access->mayRead($request, $version)) {
+            // Somebody who has the publication open is told that there is a new PDF.
+            abort($version->publication !== null && $version->status === VersionStatus::Ready
+                && $this->access->mayReadNow($request, $version->publication) ? 410 : 404);
+        }
 
         return $version;
     }

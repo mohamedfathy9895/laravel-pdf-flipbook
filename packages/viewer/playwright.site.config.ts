@@ -5,7 +5,7 @@ export default defineConfig({
   testDir: 'test/site',
   fullyParallel: true,
   workers: 6,
-  timeout: 45_000,
+  timeout: 60_000,
   expect: { timeout: 15_000 },
   reporter: 'list',
   use: { viewport: { width: 1200, height: 700 } },

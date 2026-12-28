@@ -20,6 +20,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $excerpt written by the publisher
  * @property int $first_page
  * @property int $last_page
+ * @property int|null $version_id the PDF that the page numbers belong to
+ * @property array<int, array{int, int}>|null $places first and last page in other PDFs of the publication
  * @property string|null $image_disk
  * @property string|null $image_path
  * @property string|null $share_path the same picture as 1200 x 630, for link previews
@@ -33,14 +35,15 @@ final class Article extends Model
 
     protected $fillable = ['slug', 'title', 'section', 'author', 'excerpt', 'first_page', 'last_page'];
 
-    protected $hidden = ['image_disk', 'image_path', 'share_path'];
+    protected $hidden = ['image_disk', 'image_path', 'share_path', 'places'];
 
-    protected $casts = ['publication_id' => 'integer', 'first_page' => 'integer', 'last_page' => 'integer'];
+    protected $casts = ['publication_id' => 'integer', 'first_page' => 'integer', 'last_page' => 'integer', 'version_id' => 'integer', 'places' => 'array'];
 
     protected static function booted(): void
     {
         self::creating(static function (self $article): void {
             $article->last_page ??= $article->first_page;
+            $article->version_id ??= $article->publication->current_version_id ?? $article->publication->latestVersion?->id;
         });
         self::deleted(static fn (self $article) => app(Pictures::class)->remove($article));
     }

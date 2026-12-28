@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlipbookKit\Http;
 
+use FlipbookKit\Articles\Relocator;
 use FlipbookKit\Models\Publication;
 use FlipbookKit\Models\PublicationState;
 use FlipbookKit\Models\Version;
@@ -26,6 +27,7 @@ final class DashboardController
         private readonly Access $access,
         private readonly Assets $assets,
         private readonly BrowserSupplied $browser,
+        private readonly Relocator $relocator,
         private readonly Factory $views,
         private readonly UrlGenerator $urls,
         private readonly Repository $config,
@@ -47,7 +49,7 @@ final class DashboardController
             'publications' => $shown->map(fn (Publication $publication): array => [
                 'publication' => $publication,
                 'state' => $publication->stateNow()->value,
-                'work' => $this->work($publication->latestVersion),
+                'work' => $this->work($publication),
             ]),
             'newest' => $request->integer('before') > 0,
             'older' => $more ? $shown->last()?->id : null,
@@ -59,15 +61,17 @@ final class DashboardController
     {
         $this->signedIn($request);
         $version = $request->integer('version') > 0 ? Version::query()->find($request->integer('version')) : null;
+        $replaced = $request->integer('publication') > 0 ? $this->access->published($request, $request->integer('publication')) : null;
         // Whoever may only change a publication can still finish the work on its PDF.
-        abort_unless($this->access->mayPublish($request, null)
+        abort_unless($replaced !== null || $this->access->mayPublish($request, null)
             || ($version?->publication !== null && $this->access->mayPublish($request, $version->publication)), 403);
 
         return $this->views->make('flipbook::publish', [
             'assets' => $this->assets,
             'megabytes' => (int) $this->config->get('flipbook.limits.max_megabytes'),
             'pages' => (int) $this->config->get('flipbook.limits.max_pages'),
-            'options' => ['url' => $this->base(), 'words' => __('flipbook::pages.progress')],
+            'replaced' => $replaced,
+            'options' => ['url' => $this->base(), 'publication' => $replaced?->id, 'words' => __('flipbook::pages.progress')],
         ]);
     }
 
@@ -79,7 +83,7 @@ final class DashboardController
             'assets' => $this->assets,
             'publication' => $publication,
             'online' => $publication->current_version_id !== null,
-            'work' => $this->work($publication->latestVersion),
+            'work' => $this->work($publication),
             'options' => [
                 'url' => $this->base(),
                 'publication' => PublicationController::describe($publication),
@@ -108,13 +112,27 @@ final class DashboardController
         ]);
     }
 
+    /** Every PDF that the publication had, with the way back to it. */
+    public function versions(Request $request, int $publication): View
+    {
+        $publication = $this->access->published($request, $publication);
+
+        return $this->views->make('flipbook::versions', [
+            'assets' => $this->assets,
+            'publication' => $publication,
+            'versions' => $publication->versions()->orderByDesc('number')->get(),
+            'options' => ['url' => $this->base(), 'words' => __('flipbook::pages.pdf_words') + ['errors' => __('flipbook::pages.settings.errors')]],
+        ]);
+    }
+
     /**
      * What is still to be done, or null.
      *
      * @return array{text: string, action: string, url: string}|null
      */
-    private function work(?Version $version): ?array
+    private function work(Publication $publication): ?array
     {
+        $version = $publication->latestVersion;
         if ($version === null) {
             return null;
         }
@@ -123,6 +141,13 @@ final class DashboardController
             VersionStatus::Pending, VersionStatus::Processing => [__('flipbook::pages.work.processing', ['percent' => $version->progress]), 'follow'],
             VersionStatus::Ready => $this->browser->wanted($version) === [] ? [null, null] : [__('flipbook::pages.work.wanted'), 'finish'],
         };
+
+        if ($text === null && $this->relocator->open($publication)->isNotEmpty()) {
+            return [
+                'text' => (string) __('flipbook::pages.work.moved'), 'action' => (string) __('flipbook::pages.work.check'),
+                'url' => $this->urls->route('flipbook.publications.articles', $publication->id),
+            ];
+        }
 
         return $text === null ? null : [
             'text' => (string) $text, 'action' => (string) __("flipbook::pages.work.$action"),

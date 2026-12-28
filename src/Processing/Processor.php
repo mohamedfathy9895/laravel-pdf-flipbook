@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlipbookKit\Processing;
 
+use FlipbookKit\Articles\Relocator;
 use FlipbookKit\Events\ProcessingFailed;
 use FlipbookKit\Events\PublicationProcessed;
 use FlipbookKit\Limits\PdfRejected;
@@ -32,6 +33,7 @@ final class Processor
         private readonly Events $events,
         private readonly ExceptionHandler $errors,
         private readonly VersionFiles $files,
+        private readonly Relocator $relocator,
         public readonly int $seconds,
         private readonly bool $queued = false,
         private readonly ?string $connection = null,
@@ -89,6 +91,8 @@ final class Processor
                 return RunResult::Advanced;
             }
             $this->finish($version, $claim, $changes);
+            // Settles the articles whose pages are where they were. If it fails, the dashboard does it.
+            $this->quietly(fn (): array => $this->relocator->suggest($version->publication()->firstOrFail()));
         } catch (ClaimLost) {
             $this->clearDeleted($version);
 
@@ -110,7 +114,7 @@ final class Processor
             // An older version that is done late must not replace a newer one.
             $publication = Publication::query()->lockForUpdate()->findOrFail($version->publication_id);
             if (($publication->currentVersion->number ?? 0) < $version->number) {
-                $publication->currentVersion()->associate($version)->save();
+                $publication->putOnline($version);
             }
         });
     }
@@ -176,8 +180,13 @@ final class Processor
     /** A listener of the site that fails must not stop the processing. */
     private function tell(object $event): void
     {
+        $this->quietly(fn () => $this->events->dispatch($event));
+    }
+
+    private function quietly(callable $work): void
+    {
         try {
-            $this->events->dispatch($event);
+            $work();
         } catch (Throwable $e) {
             $this->errors->report($e);
         }

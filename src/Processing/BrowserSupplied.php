@@ -79,8 +79,12 @@ final class BrowserSupplied
                 'claim' => null, 'claimed_until' => null,
                 'error_code' => 'rejections.'.$e->reason->value, 'error_details' => $e->details,
             ])->save();
-            Publication::query()->whereKey($version->publication_id)->where('current_version_id', $version->id)
-                ->update(['current_version_id' => null]);
+            $publication = Publication::query()->where('current_version_id', $version->id)->find($version->publication_id);
+            if ($publication !== null) {
+                // The PDF before it, if there is one, comes back.
+                $before = $publication->versions()->where('status', VersionStatus::Ready->value)->where('number', '<', $version->number)->orderByDesc('number')->first();
+                $before === null ? $publication->forceFill(['current_version_id' => null])->save() : $publication->putOnline($before);
+            }
             throw $e;
         }
 

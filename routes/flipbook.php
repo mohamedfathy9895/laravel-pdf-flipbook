@@ -32,6 +32,7 @@ Route::middleware((array) config('flipbook.routes.middleware'))
         Route::delete('publications/{publication}', [PublicationController::class, 'destroy'])->name('publications.destroy');
         Route::get('publications/{publication}/articles', [DashboardController::class, 'articles'])->name('publications.articles');
         Route::get('publications/{publication}/articles.json', [ArticleController::class, 'index'])->name('articles.index');
+        Route::get('publications/{publication}/pdf', [DashboardController::class, 'versions'])->name('publications.versions');
         Route::post('publications/{publication}/articles', [ArticleController::class, 'store'])->name('articles.store');
         Route::patch('articles/{article}', [ArticleController::class, 'update'])->name('articles.update');
         Route::delete('articles/{article}', [ArticleController::class, 'destroy'])->name('articles.destroy');
@@ -40,6 +41,8 @@ Route::middleware((array) config('flipbook.routes.middleware'))
         Route::get('versions/{version}/status', [VersionController::class, 'status'])->name('versions.status');
         Route::post('versions/{version}/retry', [VersionController::class, 'retry'])->name('versions.retry');
         Route::post('versions/{version}/skip', [VersionController::class, 'skip'])->name('versions.skip');
+        Route::post('versions/{version}/online', [VersionController::class, 'online'])->name('versions.online');
+        Route::delete('versions/{version}', [VersionController::class, 'destroy'])->name('versions.destroy');
         Route::post('versions/{version}/page-count', [VersionController::class, 'pageCount'])->name('versions.page-count');
         Route::post('versions/{version}/pages/{number}', [VersionController::class, 'page'])->name('versions.page');
         Route::post('versions/{version}/cover', [VersionController::class, 'cover'])->name('versions.cover');

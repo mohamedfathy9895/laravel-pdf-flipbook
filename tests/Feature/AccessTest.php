@@ -83,7 +83,7 @@ final class AccessTest extends ProcessingTestCase
     public function test_no_route_is_forgotten_here(): void
     {
         $publishers = ['dashboard', 'publish', 'publications.edit', 'uploads.start', 'uploads.status', 'uploads.part', 'uploads.finish', 'uploads.cancel',
-            'versions.status', 'versions.retry', 'versions.skip', 'versions.page-count', 'versions.page', 'versions.cover',
+            'versions.status', 'versions.retry', 'versions.skip', 'versions.page-count', 'versions.page', 'versions.cover', 'versions.online', 'versions.destroy', 'publications.versions',
             'publications.show', 'publications.update', 'publications.destroy', 'publications.articles',
             'articles.index', 'articles.store', 'articles.update', 'articles.destroy', 'articles.picture'];
         // Those of filesOf(), the page itself, and "check", which needs a signature.
@@ -105,7 +105,7 @@ final class AccessTest extends ProcessingTestCase
         foreach (['guest' => 401, 'member' => 404] as $who => $status) {
             $this->as($who);
             foreach ([['GET', $publication], ['PATCH', $publication], ['GET', "$about/status"], ['POST', "$about/retry"], ['POST', "$about/skip"],
-                ['POST', "$about/page-count"], ['POST', "$about/pages/1"], ['POST', "$about/cover"],
+                ['POST', "$about/page-count"], ['POST', "$about/pages/1"], ['POST', "$about/cover"], ['POST', "$about/online"], ['DELETE', $about], ['GET', "$publication/pdf"],
                 ['DELETE', $publication], ['GET', "$publication/articles.json"], ['GET', "$publication/articles"], ['POST', "$publication/articles"],
                 ['PATCH', $article], ['DELETE', $article], ['POST', "$article/image"]] as [$method, $address]) {
                 self::assertSame($status, $this->json($method, $address, ['state' => 'draft'])->getStatusCode(), "$who: $method $address");

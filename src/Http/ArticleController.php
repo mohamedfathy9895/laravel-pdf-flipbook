@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlipbookKit\Http;
 
+use FlipbookKit\Articles\Relocator;
 use FlipbookKit\Models\Article;
 use FlipbookKit\Models\Publication;
 use FlipbookKit\Storage\Delivery;
@@ -47,7 +48,9 @@ final class ArticleController
         if (isset($input['slug'])) {
             $input['slug'] = Article::cleanSlug($input['slug']);
         }
-        $article->fill($input)->save();
+        // Whoever looks at the pages of an article settles where it is.
+        $settled = $request->boolean('confirmed') || isset($input['first_page']) || isset($input['last_page']);
+        $article->fill($input)->forceFill($settled ? ['version_id' => $article->publication->current_version_id ?? $article->version_id] : [])->save();
 
         return new JsonResponse(self::describe($article));
     }
@@ -94,8 +97,11 @@ final class ArticleController
     /** @return list<array<string, mixed>> */
     public static function list(Publication $publication): array
     {
-        return $publication->articles()->get()
-            ->map(static fn (Article $article): array => self::describe($article->setRelation('publication', $publication)))->all();
+        // First, because it settles those whose pages are where they were.
+        $open = app(Relocator::class)->suggest($publication);
+
+        return $publication->articles()->get()->map(static fn (Article $article): array => self::describe($article->setRelation('publication', $publication))
+            + (array_key_exists($article->id, $open) ? ['moved' => true, 'suggested_page' => $open[$article->id]] : []))->all();
     }
 
     /** @return array<string, mixed> */

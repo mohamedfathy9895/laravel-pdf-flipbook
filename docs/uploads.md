@@ -40,6 +40,18 @@ can change places.
 
 The page needs the scripts in your public folder: see [reading.md](reading.md).
 
+## Replacing a PDF
+
+In the dashboard, "PDF" lists every PDF that a publication has had, with a button
+to replace it. The old one stays online until the new one is ready, and for good
+when the new one fails. The address, articles and links stay the same.
+
+Articles whose first page has the same words at the same place are left alone. The
+others are marked, with the page where they seem to begin now; until the publisher
+confirms, their links open the page they had. An older PDF can be put online
+again, and its articles then go back to their pages. Somebody who is reading the
+old PDF meanwhile is asked to load the page again.
+
 ## In a page of your own
 
 The published `uploader.js` needs no other package, and `complete.js` does the
@@ -81,6 +93,9 @@ answer in JSON.
 | `POST uploads/{id}/finish` | Done: the `sha256` of the whole file |
 | `DELETE uploads/{id}` | Give up |
 | `GET publications/{id}`, `PATCH publications/{id}` | Who may read it, and from when: see [access.md](access.md) |
+| `GET publications/{id}/pdf` | The page with all PDFs of a publication |
+| `POST versions/{id}/online` | Show readers this PDF |
+| `DELETE versions/{id}` | Delete a PDF that is not online |
 | `GET versions/{id}/status` | Progress, and the message of a failure |
 | `POST versions/{id}/retry`, `skip` | After a failure |
 | `POST versions/{id}/page-count`, `pages/{number}`, `cover` | From the browser, where the server has no Ghostscript or Poppler |

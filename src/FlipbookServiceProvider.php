@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlipbookKit;
 
+use FlipbookKit\Articles\Relocator;
 use FlipbookKit\Compression\Compressor;
 use FlipbookKit\Compression\GhostscriptCompressor;
 use FlipbookKit\Compression\NullCompressor;
@@ -72,6 +73,7 @@ final class FlipbookServiceProvider extends ServiceProvider
             $app->make('events'),
             $app->make(ExceptionHandler::class),
             $app->make(VersionFiles::class),
+            $app->make(Relocator::class),
             // Longer than any step: the main program, plus counting and copying.
             $this->number('ghostscript.timeout') + $this->number('poppler.timeout') + 600,
             $this->text('processing.mode') === 'queue',

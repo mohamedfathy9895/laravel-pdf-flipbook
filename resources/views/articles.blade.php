@@ -11,10 +11,7 @@
 </head>
 <body class="publishing">
 <main>
-    <nav>
-        <a href="{{ route('flipbook.dashboard') }}">{{ __('flipbook::pages.dashboard.heading') }}</a>
-        <a href="{{ route('flipbook.publications.edit', $publication->id) }}">{{ __('flipbook::pages.edit.heading') }}</a>
-    </nav>
+    @include('flipbook::tabs', ['here' => 'articles'])
     <h1 dir="auto">{{ $publication->title }}</h1>
     <h2>{{ __('flipbook::pages.articles.heading') }}</h2>
     <p id="none" hidden>{{ __('flipbook::pages.articles.none') }}</p>

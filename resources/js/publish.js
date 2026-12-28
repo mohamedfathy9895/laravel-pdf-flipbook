@@ -3,7 +3,7 @@ const same = new URL(import.meta.url).search;
 const [{ send, upload }, { complete }] = await Promise.all(['uploader', 'complete'].map((name) => import(`./${name}.js${same}`)));
 
 const form = document.querySelector('form');
-const { url, words } = JSON.parse(form.dataset.flipbook);
+const { url, publication, words } = JSON.parse(form.dataset.flipbook);
 const [state, bar, actions] = ['status', 'progress', 'actions'].map((name) => document.getElementById(name));
 /** Seconds without any change after which cron has probably stopped. */
 const PATIENCE = 180;
@@ -47,7 +47,8 @@ form.addEventListener('submit', async (event) => {
   let version;
   try {
     version = await upload(chosen, {
-      url, title: title.value.trim() || undefined, direction: direction.value, state: after.value, onProgress: (share) => show(words.uploading, share),
+      url, onProgress: (share) => show(words.uploading, share),
+      ...(publication ? { publication } : { title: title.value.trim() || undefined, direction: direction.value, state: after.value }),
     });
   } catch (error) {
     show(reason(error));
@@ -57,7 +58,7 @@ form.addEventListener('submit', async (event) => {
     busy(false);
   }
   // A reload goes on with this one.
-  history.replaceState(null, '', `?version=${version.id}`);
+  history.replaceState(null, '', `?version=${version.id}${publication ? `&publication=${publication}` : ''}`);
   await follow(version.id);
 });
 

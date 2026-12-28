@@ -80,6 +80,9 @@ test('does not mix two files', async () => {
   await source.start(1000);
   site.pdfs.set('a.pdf', randomBytes(90_000));
   await assert.rejects(source.read(1000, 2000), code('changed'));
+  // As the server of the package says it.
+  site.trouble = (_, response) => { response.writeHead(410).end(); return true; };
+  await assert.rejects(new Source(own()).start(10), code('changed'));
 });
 
 test('stops at once when closed or given up', async () => {

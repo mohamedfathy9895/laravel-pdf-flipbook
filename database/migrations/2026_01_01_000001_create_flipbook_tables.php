@@ -80,6 +80,9 @@ return new class extends Migration
             $table->text('excerpt')->nullable();
             $table->unsignedInteger('first_page');
             $table->unsignedInteger('last_page');
+            // The PDF that the page numbers belong to, and what they are in others.
+            $table->unsignedBigInteger('version_id')->nullable();
+            $table->json('places')->nullable();
             $table->string('image_disk')->nullable();
             $table->string('image_path')->nullable();
             $table->string('share_path')->nullable();

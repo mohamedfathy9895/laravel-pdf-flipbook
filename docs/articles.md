@@ -55,7 +55,7 @@ Below `/flipbook`, for publishers, in JSON:
 |---|---|
 | `GET publications/{id}/articles.json` | All articles of a publication |
 | `POST publications/{id}/articles` | A new one: `title`, `first_page`, `last_page`, `section`, `author`, `excerpt` |
-| `PATCH articles/{id}` | Changes only what is given. Also `slug`, the name in the address |
+| `PATCH articles/{id}` | Changes only what is given. Also `slug`, the name in the address, and `confirmed`: the article is still where it was, after the PDF was [replaced](uploads.md#replacing-a-pdf) |
 | `DELETE articles/{id}` | |
 | `POST articles/{id}/image` | A JPEG named `image`, up to 5 MB. Without it the picture is removed |
 | `DELETE publications/{id}` | The whole publication with its files, for good |

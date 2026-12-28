@@ -29,9 +29,32 @@ function list() {
     );
     const item = document.createElement('li');
     item.append(heading, about);
+    if (article.moved) item.append(moved(article));
     return item;
   }));
   find('sections').replaceChildren(...[...new Set(articles.map(({ section: name }) => name).filter(Boolean))].map((value) => make('option', '', { value })));
+}
+
+/** After the PDF was replaced: is the article still where it was? */
+function moved(article) {
+  const { first_page: from, last_page: to, suggested_page: page } = article;
+  const settle = (given) => async () => {
+    try {
+      Object.assign(article, { moved: false }, await send({ url }, 'PATCH', `articles/${article.id}`, given));
+      if (current === article) edit(null);
+      list();
+      status.textContent = words.saved;
+    } catch (error) {
+      status.textContent = explain(error, words);
+    }
+  };
+  const note = make('p', `${page ? words.moved.replace(':page', page) : words.moved_unknown} `, { className: 'work buttons' });
+  if (page && page !== from) {
+    note.append(make('button', words.move.replace(':page', page), { className: 'plain', ariaLabel: `${words.move.replace(':page', page)}: ${article.title}` },
+      settle({ first_page: page, last_page: Math.min(pages ?? Infinity, page + to - from) })));
+  }
+  note.append(make('button', words.stay.replace(':page', from), { className: 'plain', ariaLabel: `${words.stay.replace(':page', from)}: ${article.title}` }, settle({ confirmed: true })));
+  return note;
 }
 
 function edit(article) {

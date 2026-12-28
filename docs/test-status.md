@@ -132,6 +132,11 @@ which leads to the newest in one step; names that belong to something else; that
 old address tells nothing to people who may not read; the sitemap, canonical
 addresses and structured data, for every state.
 
+Tested the replacement of a PDF, on all four databases: a new one that is ready, one
+that fails, one with too many pages that only the browser could count; articles that
+stayed, moved or are gone; going back and forth; deleting an old one. In the three
+browsers: the same by a publisher, while somebody else has the old one open.
+
 **Untested:** the list with thousands of publications of which a person may change
 only a few; the limit on guessing behind a real proxy, and with Redis or
 Memcached as the cache.

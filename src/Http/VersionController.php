@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlipbookKit\Http;
 
+use FlipbookKit\Articles\Relocator;
 use FlipbookKit\Limits\PdfRejected;
 use FlipbookKit\Models\Version;
 use FlipbookKit\Models\VersionStatus;
@@ -21,6 +22,7 @@ final class VersionController
         private readonly Access $access,
         private readonly Processor $processor,
         private readonly BrowserSupplied $browser,
+        private readonly Relocator $relocator,
         private readonly Validator $validator,
     ) {}
 
@@ -48,6 +50,27 @@ final class VersionController
         $done = $this->processor->skip($version);
 
         return new JsonResponse(self::describe($version), $done ? 200 : 409);
+    }
+
+    /** Shows readers this PDF, for example an older one again. */
+    public function online(Request $request, int $version): JsonResponse
+    {
+        $version = $this->version($request, $version);
+        abort_unless($version->status === VersionStatus::Ready, 409);
+        $version->publication->putOnline($version);
+        rescue(fn (): array => $this->relocator->suggest($version->publication));
+
+        return new JsonResponse(self::describe($version));
+    }
+
+    /** With its files, for good. Not the one that readers see. */
+    public function destroy(Request $request, int $version): JsonResponse
+    {
+        $version = $this->version($request, $version);
+        abort_if($version->publication->current_version_id === $version->id, 409);
+        $version->delete();
+
+        return new JsonResponse(['deleted' => $version->id]);
     }
 
     public function pageCount(Request $request, int $version): JsonResponse

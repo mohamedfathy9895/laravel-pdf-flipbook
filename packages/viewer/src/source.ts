@@ -46,7 +46,9 @@ export const fromServer = (address: string, init?: RequestInit) => async (): Pro
 };
 
 function failure(status: number): FlipbookError {
-  if (status === 404 || status === 410) return new FlipbookError('missing', `The PDF was not found (${status}).`);
+  // The server of the package says so when somebody still has the old PDF open.
+  if (status === 410) return new FlipbookError('changed', 'The PDF was replaced while it was read.');
+  if (status === 404) return new FlipbookError('missing', `The PDF was not found (${status}).`);
   if (status >= 500 || status === 408 || status === 429) return new FlipbookError('network', `The server answered ${status}.`);
   return new FlipbookError('refused', `The server refused the PDF (${status}).`);
 }

@@ -84,6 +84,29 @@ final class Publication extends Model
         return $this->hasOne(Version::class)->ofMany('number', 'max');
     }
 
+    /**
+     * Shows readers this PDF. Articles go back to the pages they had in it, when
+     * it was online before; otherwise see FlipbookKit\Articles\Relocator.
+     */
+    public function putOnline(Version $version): void
+    {
+        $this->getConnection()->transaction(function () use ($version): void {
+            foreach ($this->articles()->get() as $article) {
+                if ($article->version_id === $version->id) {
+                    continue;
+                }
+                $places = $article->places ?? [];
+                if ($article->version_id !== null) {
+                    $places[$article->version_id] = [$article->first_page, $article->last_page];
+                }
+                $known = $article->version_id === null ? [$article->first_page, $article->last_page] : $places[$version->id] ?? null;
+                $article->forceFill(['places' => $places] + ($known === null ? []
+                    : ['version_id' => $version->id, 'first_page' => $known[0], 'last_page' => $known[1]]))->save();
+            }
+            $this->currentVersion()->associate($version)->save();
+        });
+    }
+
     /** Decided by the date, so nothing has to run when the time comes. */
     public function stateNow(): PublicationState
     {
