@@ -38,6 +38,18 @@ final class LigatureRepairTest extends TestCase
         self::assertSame($changes, $count);
     }
 
+    #[TestWith(['/ActualText <FEFF0634064A>', '/ActualText <FEFF064A0634>', 1])]
+    #[TestWith(['/ActualText<feff0634064a>', '/ActualText<feff064A0634>', 1])]
+    #[TestWith(['/ActualText <FEFF0634>', '/ActualText <FEFF0634>', 0])]
+    #[TestWith(['/ActualText <FEFF00660069>', '/ActualText <FEFF00660069>', 0])]
+    #[TestWith(['<0634064A> Tj', '<0634064A> Tj', 0])]
+    public function test_letters_stated_on_the_page_are_reversed(string $content, string $expected, int $changes): void
+    {
+        $count = 0;
+        self::assertSame($expected, (new LigatureRepair)->reverseActualText($content, $count));
+        self::assertSame($changes, $count);
+    }
+
     #[TestWith([false])]
     #[TestWith([true])]
     public function test_the_copy_is_the_original_with_an_update_appended(bool $xrefStream): void

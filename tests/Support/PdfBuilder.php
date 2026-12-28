@@ -10,13 +10,13 @@ namespace FlipbookKit\Tests\Support;
  */
 final class PdfBuilder
 {
-    /** @var list<list<array{float, float, string}>> */
+    /** @var list<list<array{0: float, 1: float, 2: string, 3?: string}>> */
     private array $pages = [];
 
     /** @param array<string, string> $glyphs character code => letters */
     public function __construct(private readonly array $glyphs = []) {}
 
-    /** @param list<array{float, float, string}> $words x, y from the bottom, and codes in drawing order */
+    /** @param list<array{0: float, 1: float, 2: string, 3?: string}> $words x, y from the bottom, codes in drawing order, and /ActualText */
     public function page(array $words): self
     {
         $this->pages[] = $words;
@@ -41,8 +41,14 @@ final class PdfBuilder
         foreach ($this->pages as $i => $words) {
             $page = 5 + $i * 2;
             $content = '';
-            foreach ($words as [$x, $y, $codes]) {
-                $content .= "BT /F1 12 Tf $x $y Td ($codes) Tj ET\n";
+            foreach ($words as $word) {
+                [$x, $y, $codes] = $word;
+                $show = "($codes) Tj";
+                if (isset($word[3])) {
+                    $letters = strtoupper(bin2hex(mb_convert_encoding($word[3], 'UTF-16BE', 'UTF-8')));
+                    $show = "/Span<</ActualText <FEFF$letters> >> BDC $show EMC";
+                }
+                $content .= "BT /F1 12 Tf $x $y Td $show ET\n";
             }
             $kids[] = "$page 0 R";
             $objects[$page] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Resources << /Font << /F1 3 0 R >> >> /Contents '.($page + 1).' 0 R >>';

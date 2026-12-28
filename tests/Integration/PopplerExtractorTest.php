@@ -37,6 +37,16 @@ final class PopplerExtractorTest extends TestCase
         self::assertStringContainsString('امللك', $this->withoutRepair($pdf), 'Poppler alone should still swap the letters');
     }
 
+    public function test_joined_letters_stated_on_the_page_are_read_in_the_right_order(): void
+    {
+        // As Chrome saves "المشي": its last two letters are one glyph with /ActualText.
+        $pdf = (new PdfBuilder(['a' => 'ا', 'l' => 'ل', 'm' => 'م', 'j' => "\u{FD1A}"]))
+            ->page([[100, 700, 'j', 'شي'], [107.2, 700, 'mla']])->save($this->file());
+
+        self::assertSame('المشي', $this->read($pdf)[1]->text());
+        self::assertStringContainsString('الميش', $this->withoutRepair($pdf), 'Poppler alone should still swap the letters');
+    }
+
     public function test_pages_without_usable_text_are_flagged(): void
     {
         $pdf = (new PdfBuilder(self::GLYPHS))->page([[100, 700, 'ab']])->page([])->page([[100, 700, 'xxab']])->save($this->file());

@@ -11,14 +11,16 @@ namespace FlipbookKit\Extraction;
  * Arabic fonts draw pairs such as lam + meem as one glyph. The PDF maps that
  * glyph to its letters in reading order, but Poppler reverses every letter of a
  * right-to-left line, including those inside a glyph, and so swaps them. This
- * reverses the letters in the maps beforehand, and Poppler puts them right.
+ * reverses the letters beforehand, and Poppler puts them right. They are found
+ * in the font's letter map or, in PDFs saved by Chrome, beside the glyph on the
+ * page as /ActualText.
  *
  * The copy is only for reading text and must never be shown to readers. The
- * corrected maps are appended as a standard PDF update.
+ * corrected parts are appended as a standard PDF update.
  */
 final class LigatureRepair
 {
-    private const MAX_MAP_BYTES = 4 * 1024 * 1024;
+    private const MAX_STREAM_BYTES = 16 * 1024 * 1024;
 
     /** Longest letter range written out one by one. */
     private const MAX_RANGE = 256;
@@ -26,7 +28,7 @@ final class LigatureRepair
     /**
      * Writes the repaired copy to $target.
      *
-     * @return int how many glyph mappings were changed; with 0, no copy is
+     * @return int how many groups of letters were changed; with 0, no copy is
      *             written and the original can be read as it is
      *
      * @throws PdfReadException when the PDF cannot be repaired safely
@@ -41,12 +43,16 @@ final class LigatureRepair
         $changed = 0;
         $updates = [];
         foreach ($pdf->offsets() as $number => [, $generation]) {
-            $map = $pdf->smallStream($number, self::MAX_MAP_BYTES);
-            if ($map === null || ! str_contains($map, 'begincmap')) {
+            $stream = $pdf->smallStream($number, self::MAX_STREAM_BYTES);
+            if ($stream === null) {
                 continue;
             }
             $count = 0;
-            $fixed = $this->reverseLetters($map, $count);
+            $fixed = match (true) {
+                str_contains($stream, 'begincmap') => $this->reverseLetters($stream, $count),
+                str_contains($stream, '/ActualText') => $this->reverseActualText($stream, $count),
+                default => $stream,
+            };
             if ($count > 0) {
                 $changed += $count;
                 $updates[$number] = [$generation, $fixed];
@@ -84,6 +90,14 @@ final class LigatureRepair
                 return $this->reverseRange($m, $count);
             }, $block[1]).'endbfrange';
         }, $map);
+    }
+
+    /** Does the same for the letters a page states beside its glyphs. */
+    public function reverseActualText(string $content, int &$count = 0): string
+    {
+        return (string) preg_replace_callback('~(/ActualText\s*<\s*FEFF)([0-9A-F\s]+)(>)~i', function (array $m) use (&$count) {
+            return $m[1].$this->reverse($m[2], $count).$m[3];
+        }, $content);
     }
 
     /**
