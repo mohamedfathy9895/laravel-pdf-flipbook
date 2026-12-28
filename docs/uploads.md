@@ -23,7 +23,7 @@ An upload can be continued only by the person who began it.
 
 ## The page
 
-`/flipbook` has a form for publishers. It uploads the PDF, shows how the
+`/flipbook` has a form for publishers. It uploads the PDF, publishes it at once, shows how the
 processing goes, and then links to the [page for readers](reading.md). A
 publisher may close it once the upload is complete.
 
@@ -47,6 +47,7 @@ import { complete } from '/vendor/flipbook/complete.js';
 const version = await upload(input.files[0], {
   title: 'Spring issue',
   direction: 'ltr',                     // or 'rtl'
+  state: 'published',                   // 'draft' when left out, or 'private'
   // publication: 12,                   // to replace the PDF of a publication
   onProgress: (share) => { bar.value = share; },
 });
@@ -67,11 +68,12 @@ answer in JSON.
 | Address | Purpose |
 |---|---|
 | `GET /flipbook` | The page with the form |
-| `POST uploads` | Begin or continue: `name`, `bytes`, `modified`, `title`, `direction`, `publication`, `part_bytes` |
+| `POST uploads` | Begin or continue: `name`, `bytes`, `modified`, `title`, `direction`, `state`, `publication`, `part_bytes` |
 | `GET uploads/{id}` | Which parts have arrived |
 | `POST uploads/{id}/parts/{number}` | One part, as a form with `part` and its `sha256` |
 | `POST uploads/{id}/finish` | Done: the `sha256` of the whole file |
 | `DELETE uploads/{id}` | Give up |
+| `GET publications/{id}`, `PATCH publications/{id}` | Who may read it, and from when: see [access.md](access.md) |
 | `GET versions/{id}/status` | Progress, and the message of a failure |
 | `POST versions/{id}/retry`, `skip` | After a failure |
 | `POST versions/{id}/page-count`, `pages/{number}`, `cover` | From the browser, where the server has no Ghostscript or Poppler |

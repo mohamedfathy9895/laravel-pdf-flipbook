@@ -47,7 +47,7 @@ form.addEventListener('submit', async (event) => {
   let version;
   try {
     version = await upload(chosen, {
-      url, title: title.value.trim() || undefined, direction: direction.value, onProgress: (share) => show(words.uploading, share),
+      url, title: title.value.trim() || undefined, direction: direction.value, state: 'published', onProgress: (share) => show(words.uploading, share),
     });
   } catch (error) {
     show(reason(error));

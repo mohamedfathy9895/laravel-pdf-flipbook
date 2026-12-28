@@ -15,6 +15,11 @@ return new class extends Migration
             $table->string('slug')->unique();
             $table->string('title');
             $table->string('direction', 3)->default('ltr');
+            // "draft", "published" or "private". Published with a date in the
+            // future means scheduled. The date is in Unix seconds.
+            $table->string('state', 20)->default('draft');
+            $table->unsignedBigInteger('published_at')->nullable();
+            $table->string('password_hash')->nullable();
             // The version readers see. No foreign key: the two tables would
             // depend on each other.
             $table->unsignedBigInteger('current_version_id')->nullable();

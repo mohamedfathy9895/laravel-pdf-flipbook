@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use FlipbookKit\Http\FileController;
 use FlipbookKit\Http\PageController;
+use FlipbookKit\Http\PublicationController;
 use FlipbookKit\Http\UploadController;
 use FlipbookKit\Http\VersionController;
 use Illuminate\Support\Facades\Route;
@@ -11,7 +12,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware((array) config('flipbook.routes.middleware'))
     ->prefix((string) config('flipbook.routes.prefix'))
     ->name('flipbook.')
-    ->where(['version' => '[0-9]{1,18}', 'number' => '[0-9]{1,9}', 'token' => '[0-9a-f]{40}'])
+    ->where(['publication' => '[0-9]{1,18}', 'version' => '[0-9]{1,18}', 'number' => '[0-9]{1,9}', 'token' => '[0-9a-f]{40}'])
     ->group(function (): void {
         // For publishers. Each controller asks FlipbookKit\Http\Access.
         Route::get('/', [PageController::class, 'publish'])->name('publish');
@@ -20,6 +21,9 @@ Route::middleware((array) config('flipbook.routes.middleware'))
         Route::post('uploads/{token}/parts/{number}', [UploadController::class, 'part'])->name('uploads.part');
         Route::post('uploads/{token}/finish', [UploadController::class, 'finish'])->name('uploads.finish');
         Route::delete('uploads/{token}', [UploadController::class, 'cancel'])->name('uploads.cancel');
+
+        Route::get('publications/{publication}', [PublicationController::class, 'show'])->name('publications.show');
+        Route::patch('publications/{publication}', [PublicationController::class, 'update'])->name('publications.update');
 
         Route::get('versions/{version}/status', [VersionController::class, 'status'])->name('versions.status');
         Route::post('versions/{version}/retry', [VersionController::class, 'retry'])->name('versions.retry');
@@ -37,5 +41,9 @@ Route::middleware((array) config('flipbook.routes.middleware'))
 
 // The address that readers share. To change the page, see docs/reading.md.
 Route::middleware((array) config('flipbook.routes.middleware'))
-    ->get(trim((string) config('flipbook.routes.reader', 'read'), '/').'/{publication}', [PageController::class, 'read'])
-    ->name('flipbook.read');
+    ->prefix((string) config('flipbook.routes.reader', 'read'))
+    ->name('flipbook.')
+    ->group(function (): void {
+        Route::get('{publication}', [PageController::class, 'read'])->name('read');
+        Route::post('{publication}', [PageController::class, 'unlock'])->name('unlock');
+    });

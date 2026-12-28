@@ -6,6 +6,7 @@ namespace FlipbookKit\Http;
 
 use FlipbookKit\Limits\PdfRejected;
 use FlipbookKit\Models\Publication;
+use FlipbookKit\Models\PublicationState;
 use FlipbookKit\Models\Upload;
 use FlipbookKit\Uploads\Refusal;
 use FlipbookKit\Uploads\UploadRefused;
@@ -32,6 +33,7 @@ final class UploadController
             'modified' => 'nullable|integer',
             'title' => 'nullable|string|max:255',
             'direction' => 'nullable|in:ltr,rtl',
+            'state' => 'nullable|in:draft,published,private',
             'publication' => 'nullable|integer',
             'part_bytes' => 'nullable|integer|min:1',
         ])->validate();
@@ -50,6 +52,7 @@ final class UploadController
             $input['direction'] ?? 'ltr',
             $publication,
             isset($input['part_bytes']) ? (int) $input['part_bytes'] : null,
+            PublicationState::from($input['state'] ?? 'draft'),
         )));
     }
 

@@ -12,4 +12,7 @@ if [ ! -d "$vendor" ]; then
     mv -T "$vendor.$$" "$vendor" 2>/dev/null || rm -rf "$vendor.$$"
     find "$php_cache" -mindepth 1 -maxdepth 1 -mtime +1 ! -path "$vendor*" -exec rm -rf {} +
 fi
-in_work='cp -r /copy /work && cp -r /packages /work/vendor && cd /work'
+# Copying all packages into every container would take longer than most tests.
+# Only Testbench writes into its own folder, so that alone is copied.
+mounts="-v $code:/copy:ro -v $vendor:/packages:ro -v $vendor:/work/vendor:ro -v /work/vendor/orchestra"
+in_work='cp -r /copy/. /work && cp -r /packages/orchestra/. /work/vendor/orchestra && cd /work'

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace FlipbookKit\Http;
 
 use FlipbookKit\Models\Publication;
+use FlipbookKit\Models\PublicationState;
 use FlipbookKit\Models\Version;
 use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Http\Request;
@@ -15,7 +16,10 @@ final class Access
     /** The gate for publishers. It gets the publication, or null for a new one. */
     public const PUBLISH = 'publish-flipbooks';
 
-    public function __construct(private readonly Gate $gate) {}
+    /** The gate for readers of private publications. It gets the publication. */
+    public const READ_PRIVATE = 'read-private-flipbooks';
+
+    public function __construct(private readonly Gate $gate, private readonly Passwords $passwords) {}
 
     public function mayPublish(Request $request, ?Publication $publication): bool
     {
@@ -24,13 +28,24 @@ final class Access
         return $user !== null && $this->gate->forUser($user)->allows(self::PUBLISH, [$publication]);
     }
 
-    /** Readers get the version that is online. Others are for the publisher only. */
+    /** Readers get the version that is online. Everything else is for the publisher only. */
     public function mayRead(Request $request, Version $version): bool
     {
         $publication = $version->publication;
+        if ($publication === null) {
+            return false;
+        }
 
-        return $publication !== null
-            && ($publication->current_version_id === $version->id || $this->mayPublish($request, $publication));
+        return ($publication->current_version_id === $version->id && $this->isOpen($request, $publication)
+                && ($publication->password_hash === null || $this->passwords->known($request, $publication)))
+            || $this->mayPublish($request, $publication);
+    }
+
+    /** Whether the password is all that keeps this person from reading. */
+    public function needsPassword(Request $request, Version $version): bool
+    {
+        return $version->publication?->password_hash !== null && ! $this->mayRead($request, $version)
+            && $version->publication->current_version_id === $version->id && $this->isOpen($request, $version->publication);
     }
 
     /** The name under which uploads of the signed-in person are kept. */
@@ -41,5 +56,16 @@ final class Access
         $type = method_exists($user, 'getMorphClass') ? $user->getMorphClass() : $user::class;
 
         return $type.':'.$user->getAuthIdentifier();
+    }
+
+    /** Whether this person may read it now, apart from its password. */
+    private function isOpen(Request $request, Publication $publication): bool
+    {
+        return match ($publication->stateNow()) {
+            PublicationState::Published => true,
+            // The site may also let in people who are not signed in, such as a school by its IP address.
+            PublicationState::Private => $this->gate->forUser($request->user())->allows(self::READ_PRIVATE, [$publication]),
+            PublicationState::Draft, PublicationState::Scheduled => false,
+        };
     }
 }

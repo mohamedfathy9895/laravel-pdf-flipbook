@@ -8,6 +8,7 @@ use FlipbookKit\Limits\PdfInspector;
 use FlipbookKit\Limits\PdfRejected;
 use FlipbookKit\Limits\Rejection;
 use FlipbookKit\Models\Publication;
+use FlipbookKit\Models\PublicationState;
 use FlipbookKit\Models\Upload;
 use FlipbookKit\Models\Version;
 use FlipbookKit\Processing\Processor;
@@ -41,12 +42,14 @@ final class Uploads
      *
      * @param  string  $file  tells files apart, such as the name, size and date together
      * @param  int|null  $partBytes  ask for smaller parts than the server would choose
+     * @param  PublicationState  $state  of a new publication
      *
      * @throws PdfRejected
      */
     public function start(
         string $owner, string $file, int $bytes, string $title,
         string $direction = 'ltr', ?Publication $publication = null, ?int $partBytes = null,
+        PublicationState $state = PublicationState::Draft,
     ): Upload {
         if ($bytes < 1) {
             throw new PdfRejected(Rejection::Empty);
@@ -59,7 +62,7 @@ final class Uploads
         $found = Upload::query()->where('fingerprint', $fingerprint)->whereNull('version_id')
             ->where('expires_at', '>=', $this->now())->latest('id')->first();
         if ($found !== null && ($found->part_bytes <= $size || $this->isClaimed($found))) {
-            $found->update(['title' => $title, 'direction' => $direction, 'expires_at' => $this->now() + $this->keepSeconds]);
+            $found->update(['title' => $title, 'direction' => $direction, 'state' => $state, 'expires_at' => $this->now() + $this->keepSeconds]);
 
             return $found;
         }
@@ -70,7 +73,7 @@ final class Uploads
 
         return Upload::query()->create([
             'token' => bin2hex(random_bytes(20)), 'owner' => $owner, 'fingerprint' => $fingerprint,
-            'title' => $title, 'direction' => $direction, 'publication_id' => $publication?->id,
+            'title' => $title, 'direction' => $direction, 'state' => $state, 'publication_id' => $publication?->id,
             'bytes' => $bytes, 'part_bytes' => $size, 'disk' => $this->disk, 'expires_at' => $this->now() + $this->keepSeconds,
         ]);
     }
@@ -253,7 +256,7 @@ final class Uploads
             throw new UploadRefused(Refusal::Busy);
         }
         $publication = $upload->publication_id === null
-            ? Publication::query()->create(['title' => $upload->title, 'direction' => $upload->direction])
+            ? Publication::query()->create(['title' => $upload->title, 'direction' => $upload->direction, 'state' => $upload->state])
             : Publication::query()->lockForUpdate()->find($upload->publication_id) ?? throw new UploadRefused(Refusal::PublicationGone);
         $version = $publication->versions()->create([
             'number' => (int) $publication->versions()->max('number') + 1,

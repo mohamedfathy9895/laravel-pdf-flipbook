@@ -45,6 +45,8 @@ config([
     'view.compiled' => "$site/views",
     'session.driver' => 'file',
     'session.files' => $site,
+    'cache.default' => 'file',
+    'cache.stores.file' => ['driver' => 'file', 'path' => "$site/cache"],
     'database.default' => 'site',
     'database.connections.site' => ['driver' => 'sqlite', 'database' => "$site/site.sqlite", 'prefix' => '', 'foreign_key_constraints' => true, 'busy_timeout' => 5000],
     'filesystems.disks.local' => ['driver' => 'local', 'root' => "$site/files", 'throw' => true],

@@ -6,12 +6,18 @@
 # Extra options go to PHPUnit: docker/test.sh --filter Limits
 set -u
 docker compose up -d --wait --quiet-pull mysql mariadb pgsql >/dev/null 2>&1 || { echo 'The test servers did not start.'; exit 1; }
+# The feature tests run in two halves, which need a database each. It may be there already.
+for server in mysql mariadb; do
+    docker compose exec -T $server $server -uroot -pflipbook -e 'CREATE DATABASE IF NOT EXISTS flipbook_2' >/dev/null 2>&1 &
+done
+docker compose exec -T pgsql createdb -U postgres flipbook_2 >/dev/null 2>&1 &
+wait
 logs=$(mktemp -d)
 . docker/php.sh
 in_copy="$in_work"' && exec timeout 240 php "$@"'
 run() {
-    name=$1; suite=$2; shift 2
-    FLIPBOOK_TEST_DB=$name docker compose run --rm -T -v "$code:/copy:ro" -v "$vendor:/packages:ro" php sh -c "$in_copy" php vendor/bin/phpunit --colors=never \
+    name=$1; database=$2; schema=$3; suite=$4; shift 4
+    FLIPBOOK_TEST_DB=$database FLIPBOOK_TEST_SCHEMA=$schema docker compose run --rm -T $mounts php sh -c "$in_copy" php vendor/bin/phpunit --colors=never \
         --do-not-cache-result --testsuite "$suite" "$@" >"$logs/$name" 2>&1
     echo $? >"$logs/$name.code"
     date +%s >"$logs/$name.end"
@@ -20,7 +26,7 @@ site() {
     name=$1; shift
     # The storage starts empty.
     [ $name = http ] || docker compose up -d --wait --quiet-pull --force-recreate s3 >/dev/null 2>&1
-    docker compose run --rm -T -v "$code:/copy:ro" -v "$vendor:/packages:ro" "$@" php sh -c "$in_work"' && exec timeout 240 node --test --test-reporter=spec tests/js/' >"$logs/$name" 2>&1
+    docker compose run --rm -T $mounts "$@" php sh -c "$in_work"' && exec timeout 240 node --test --test-reporter=spec tests/js/' >"$logs/$name" 2>&1
     echo $? >"$logs/$name.code"
     date +%s >"$logs/$name.end"
 }
@@ -30,19 +36,22 @@ start=$(date +%s)
 if [ $# = 0 ]; then
     site http & site s3 -e S3_ENDPOINT=http://s3:7070 &
 fi
-run none unit,integration "$@" &
-for database in sqlite mysql mariadb pgsql; do run "$database" feature "$@" & done
+run none sqlite flipbook unit,integration "$@" &
+for each in sqlite mysql mariadb pgsql; do
+    run "$each" "$each" flipbook feature "$@" &
+    run "$each-2" "$each" flipbook_2 processing "$@" &
+done
 {
-    docker compose run --rm -T -v "$code:/copy:ro" -v "$vendor:/packages:ro" php sh -c "$in_copy" php \
+    docker compose run --rm -T $mounts php sh -c "$in_copy" php \
         -d disable_functions=proc_open,exec,shell_exec,system,passthru,popen vendor/bin/phpunit --colors=never \
-        --do-not-cache-result --testsuite feature --group no-programs "$@" >"$logs/limited" 2>&1
+        --do-not-cache-result --testsuite feature,processing --group no-programs "$@" >"$logs/limited" 2>&1
     echo $? >"$logs/limited.code"
     date +%s >"$logs/limited.end"
 } &
 wait
 failed=0
 [ $# = 0 ] && extra='http s3' || extra=
-for name in none sqlite mysql mariadb pgsql limited $extra; do
+for name in none sqlite sqlite-2 mysql mysql-2 mariadb mariadb-2 pgsql pgsql-2 limited $extra; do
     if [ "$(cat "$logs/$name.code")" = 0 ]; then
         echo "$name: $(grep -E '^(OK|No tests)|^Tests:|(pass|skipped) [0-9]' "$logs/$name" | tr '\n' ' ')($(($(cat "$logs/$name.end") - start)) s)"
     else

@@ -97,3 +97,17 @@ programs could still open it.
 
 Known limit: vertical text, as in some Japanese books, gets imprecise places when
 the browser reads it.
+
+## Milestone 2: Publications, articles and sharing (in progress)
+
+Tested who may read, on all four databases: each state, with and without a
+password, for guests, signed-in people, members and publishers, on every route
+that gives readers something. A test fails when a new route is not in that list.
+Also: the second at which a schedule begins, with other time zones for the server
+and the publisher; right, wrong and changed passwords; the limit on guessing;
+settings that make no sense. In Chromium, Firefox and WebKit, with local files and
+with S3: a password entered by keyboard and mouse, then the withdrawal of the
+publication; axe without errors.
+
+**Untested:** the limit on guessing behind a real proxy, and with Redis or
+Memcached as the cache.

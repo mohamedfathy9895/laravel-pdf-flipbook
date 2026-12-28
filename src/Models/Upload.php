@@ -16,6 +16,7 @@ use Illuminate\Database\Query\Builder;
  * @property string $fingerprint
  * @property string $title
  * @property string $direction
+ * @property PublicationState $state
  * @property int|null $publication_id null when a new publication is to be made
  * @property int $bytes
  * @property int $part_bytes size of every part but the last
@@ -31,6 +32,7 @@ final class Upload extends Model
     protected $guarded = [];
 
     protected $casts = [
+        'state' => PublicationState::class,
         'publication_id' => 'integer', 'bytes' => 'integer', 'part_bytes' => 'integer', 'expires_at' => 'integer',
         'claimed_until' => 'integer', 'version_id' => 'integer',
     ];

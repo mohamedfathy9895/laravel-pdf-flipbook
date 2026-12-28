@@ -90,8 +90,7 @@ final class VersionController
             'step' => $version->step?->value, 'progress' => $version->progress,
             'error' => $version->status === VersionStatus::Failed ? $version->errorMessage() : null,
             'can_skip' => $version->status === VersionStatus::Failed && $version->step?->optional() === true,
-            'publication' => ['id' => $publication?->id, 'slug' => $publication?->slug, 'title' => $publication?->title,
-                'url' => $publication === null ? null : route('flipbook.read', $publication->slug)],
+            'publication' => $publication === null ? null : PublicationController::describe($publication),
         ];
     }
 

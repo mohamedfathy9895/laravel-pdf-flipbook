@@ -22,7 +22,7 @@ abstract class TestCase extends \Orchestra\Testbench\TestCase
     protected function defineEnvironment($app): void
     {
         $name = getenv('FLIPBOOK_TEST_DB') ?: 'sqlite';
-        $server = ['host' => $name, 'database' => 'flipbook', 'password' => 'flipbook', 'prefix' => ''];
+        $server = ['host' => $name, 'database' => getenv('FLIPBOOK_TEST_SCHEMA') ?: 'flipbook', 'password' => 'flipbook', 'prefix' => ''];
         $app['config']->set('app.key', str_repeat('k', 32));
         $app['config']->set('database.default', 'flipbook_test');
         $app['config']->set('database.connections.flipbook_test', match ($name) {

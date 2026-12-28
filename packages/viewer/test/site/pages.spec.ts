@@ -207,3 +207,40 @@ test('an Arabic site, a phone, and what automatic checks find', async ({ page })
 test('people without the right get no form', async ({ page }) => {
   expect((await page.request.get(`${origins.local}/flipbook`, { headers: { Accept: 'application/json' } })).status()).toBe(401);
 });
+
+for (const kind of ['local', 's3'] as Kind[]) {
+  test(`${kind}: a publication with a password, then as a draft`, async ({ page }) => {
+    const address = await publish(page, kind, makePdf(texts(6)), 'Members');
+    const change = (settings: object): Promise<{ state: string; has_password: boolean }> => page.evaluate(async ([id, settings]) => {
+      const { send } = await import(new URL('/vendor/flipbook/uploader.js', location.href).href);
+      const { publication } = await send({ url: '/flipbook' }, 'GET', `versions/${id}/status`);
+      return send({ url: '/flipbook' }, 'PATCH', `publications/${publication.id}`, settings);
+    }, [version(page), settings] as const);
+    expect(await change({ password: 'open sesame' })).toMatchObject({ state: 'published', has_password: true });
+
+    const reader = await page.context().browser()!.newContext();
+    try {
+      const other = await reader.newPage();
+      await other.goto(`${address}?page=3`);
+      await expect(other.getByRole('heading')).toHaveText('Members');
+      const field = other.getByLabel('Password');
+      await expect(field).toBeFocused();
+      await audit(other);
+      await field.fill('wrong password');
+      await field.press('Enter');
+      await expect(other.getByRole('alert')).toContainText('not right');
+      await audit(other);
+      await field.fill('open sesame');
+      await other.getByRole('button', { name: 'Open' }).click();
+      await expect(other).toHaveURL(/page=[23]$/);
+      await seesSpread(other, '2 3');
+
+      expect(await change({ state: 'draft' })).toMatchObject({ state: 'draft' });
+      expect((await other.goto(address))!.status()).toBe(404);
+    } finally {
+      await reader.close();
+    }
+    await page.goto(address);
+    await seesSpread(page, 'none 1');
+  });
+}

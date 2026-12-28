@@ -32,6 +32,7 @@ export class UploadError extends Error {
  * @param {string} [options.url] address of the package on the site
  * @param {string} [options.title] of the new publication; the file name by default
  * @param {'ltr'|'rtl'} [options.direction]
+ * @param {'draft'|'published'|'private'} [options.state] of the new publication; a draft by default
  * @param {number} [options.publication] id of the publication whose PDF is replaced
  * @param {Record<string, string>} [options.headers] such as X-CSRF-TOKEN; Laravel's cookie is used by default
  * @param {(share: number) => void} [options.onProgress] from 0 to 1
@@ -61,7 +62,7 @@ export async function upload(file, options = {}) {
 async function attempt(file, options, partBytes) {
   const start = await send(options, 'POST', 'uploads', {
     name: file.name, bytes: file.size, modified: file.lastModified, title: options.title,
-    direction: options.direction, publication: options.publication, part_bytes: partBytes,
+    direction: options.direction, state: options.state, publication: options.publication, part_bytes: partBytes,
   });
   const received = new Set(start.received);
   const count = Math.ceil(file.size / start.part_bytes);

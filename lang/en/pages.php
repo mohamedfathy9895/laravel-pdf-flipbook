@@ -5,6 +5,13 @@ return [
     'direction' => 'ltr',
     'loading' => 'The document is loading. This needs JavaScript.',
     'open_pdf' => 'Download the PDF',
+    'password' => [
+        'about' => 'This publication is protected by a password.',
+        'label' => 'Password',
+        'send' => 'Open',
+        'wrong' => 'This password is not right. Please try again.',
+        'wait' => 'Too many attempts. Please try again in :seconds seconds.',
+    ],
     'publish' => [
         'heading' => 'Publish a PDF',
         'file' => 'PDF file',

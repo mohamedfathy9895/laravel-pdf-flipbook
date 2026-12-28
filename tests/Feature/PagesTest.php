@@ -185,7 +185,7 @@ final class PagesTest extends ProcessingTestCase
 
     private function ready(string $title = 'Test', string $direction = 'ltr'): Version
     {
-        $this->process($version = $this->upload(disk: 'books', publication: Publication::create(['title' => $title, 'direction' => $direction])));
+        $this->process($version = $this->upload(disk: 'books', publication: Publication::create(['title' => $title, 'direction' => $direction, 'state' => 'published'])));
 
         return $version->refresh();
     }

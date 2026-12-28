@@ -351,7 +351,7 @@ final class UploadTest extends ProcessingTestCase
     private function start(string $content, array $more = []): TestResponse
     {
         return $this->postJson('/flipbook/uploads', $more + [
-            'name' => 'issue.pdf', 'bytes' => strlen($content), 'modified' => 1, 'part_bytes' => self::PART,
+            'name' => 'issue.pdf', 'bytes' => strlen($content), 'modified' => 1, 'part_bytes' => self::PART, 'state' => 'published',
         ]);
     }
 

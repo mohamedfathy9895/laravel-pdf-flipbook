@@ -32,7 +32,7 @@ abstract class ProcessingTestCase extends TestCase
         $pdf ??= $this->pdf(['one', 'two', 'three']);
         Storage::disk($disk)->put($path = "uploads/$number.pdf", (string) file_get_contents($pdf));
 
-        return ($publication ?? Publication::create(['title' => 'Test']))->versions()->create([
+        return ($publication ?? Publication::create(['title' => 'Test', 'state' => 'published']))->versions()->create([
             'number' => $number, 'disk' => $disk, 'original_path' => $path, 'original_bytes' => filesize($pdf),
         ]);
     }

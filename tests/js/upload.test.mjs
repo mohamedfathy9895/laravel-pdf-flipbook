@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { after, before, beforeEach, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
-import { Sha256, UploadError, upload } from '../../resources/js/uploader.js';
+import { Sha256, UploadError, upload as uploadAs } from '../../resources/js/uploader.js';
 
 const s3 = Boolean(process.env.S3_ENDPOINT);
 const script = fileURLToPath(new URL('../Support/site.php', import.meta.url));
@@ -22,6 +22,8 @@ const env = {
   FLIPBOOK_LINK_MINUTES: '0.05', ...(s3 ? { FLIPBOOK_DISK: 's3', FLIPBOOK_UPLOADS_DISK: 's3' } : {}),
 };
 const amal = { 'X-User': 'amal' };
+/** Online at once, so that the tests can read as anybody. */
+const upload = (file, options) => uploadAs(file, { state: 'published', ...options });
 const nodeFetch = globalThis.fetch;
 let cookies = '';
 let server;

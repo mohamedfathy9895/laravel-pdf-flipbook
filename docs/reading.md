@@ -2,6 +2,7 @@
 
 Every publication that is online has a page: `/read/spring-issue`. It shows the
 [viewer](viewer.md) with the name of your site. `?page=5` opens it at page 5.
+Who can open it is described in [access.md](access.md).
 
 ## Scripts
 

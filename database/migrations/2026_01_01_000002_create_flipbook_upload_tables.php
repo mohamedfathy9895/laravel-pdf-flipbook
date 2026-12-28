@@ -20,6 +20,8 @@ return new class extends Migration
             $table->string('fingerprint', 40)->index();
             $table->string('title');
             $table->string('direction', 3);
+            // Of the new publication.
+            $table->string('state', 20)->default('draft');
             $table->unsignedBigInteger('publication_id')->nullable();
             $table->unsignedBigInteger('bytes');
             $table->unsignedBigInteger('part_bytes');

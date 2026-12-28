@@ -8,6 +8,7 @@ services:
       # sqlite, mysql, mariadb or pgsql. Start the servers with:
       # docker compose up -d --wait mysql mariadb pgsql
       FLIPBOOK_TEST_DB: "${FLIPBOOK_TEST_DB:-sqlite}"
+      FLIPBOOK_TEST_SCHEMA: "${FLIPBOOK_TEST_SCHEMA:-flipbook}"
 
   # Node and the three browsers for the viewer: see docker/test-viewer.sh.
   viewer:

@@ -5,33 +5,40 @@ declare(strict_types=1);
 namespace FlipbookKit\Http;
 
 use FlipbookKit\Models\Publication;
+use FlipbookKit\Models\Version;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 /** The pages that people see: one to read on, and one to publish. */
 final class PageController
 {
     public function __construct(
         private readonly Access $access,
+        private readonly Passwords $passwords,
         private readonly Assets $assets,
         private readonly Factory $views,
         private readonly UrlGenerator $urls,
         private readonly Repository $config,
     ) {}
 
-    public function read(Request $request, string $publication): View
+    public function read(Request $request, string $publication): Response
     {
-        $publication = Publication::query()->where('slug', $publication)->first();
-        $version = $publication?->currentVersion;
-        abort_unless($version !== null && $this->access->mayRead($request, $version), 404);
+        $version = $this->online($publication);
+        if ($this->access->needsPassword($request, $version)) {
+            return $this->askPassword($version->publication);
+        }
+        abort_unless($this->access->mayRead($request, $version), 404);
+        $publication = $version->publication;
         $reader = (array) $this->config->get('flipbook.reader');
         $address = fn (string $name, array $more): string => $this->urls->route("flipbook.$name", ['version' => $version->id] + $more);
 
-        return $this->views->make('flipbook::read', [
+        return $this->answer($publication, $this->views->make('flipbook::read', [
             'publication' => $publication,
             'assets' => $this->assets,
             // For read() of the viewer: see docs/viewer.md.
@@ -51,7 +58,24 @@ final class PageController
                 'download' => ($reader['download'] ?? true)
                     ? $address('files', ['file' => 'document.pdf', 'download' => 1]) : false,
             ],
-        ]);
+        ]));
+    }
+
+    /** The answer to the form that asks for the password. */
+    public function unlock(Request $request, string $publication): Response|RedirectResponse
+    {
+        $version = $this->online($publication);
+        if ($this->access->needsPassword($request, $version)) {
+            $password = $request->input('password');
+            $result = $this->passwords->try($request, $version->publication, is_string($password) ? $password : '');
+            if ($result !== true) {
+                return $this->askPassword($version->publication, $result);
+            }
+        }
+        abort_unless($this->access->mayRead($request, $version), 404);
+
+        // The same address, with the page number that may be in it.
+        return new RedirectResponse($request->fullUrl(), 303);
     }
 
     public function publish(Request $request): View
@@ -72,5 +96,34 @@ final class PageController
                 'words' => __('flipbook::pages.progress'),
             ],
         ]);
+    }
+
+    private function online(string $slug): Version
+    {
+        return Publication::query()->where('slug', $slug)->first()?->currentVersion ?? abort(404);
+    }
+
+    /** @param false|int|null $result null at first, false after a wrong password, or the seconds to wait */
+    private function askPassword(Publication $publication, false|int|null $result = null): Response
+    {
+        $page = $this->answer($publication, $this->views->make('flipbook::password', [
+            'publication' => $publication, 'assets' => $this->assets, 'error' => match (true) {
+                $result === null => null,
+                $result === false => __('flipbook::pages.password.wrong'),
+                default => __('flipbook::pages.password.wait', ['seconds' => $result]),
+            },
+        ]));
+
+        return is_int($result) ? $page->setStatusCode(429)->header('Retry-After', (string) $result)
+            : $page->setStatusCode($result === null ? 200 : 422);
+    }
+
+    /** What is not for everybody stays out of search engines, and out of the browser's own store. */
+    private function answer(Publication $publication, View $view): Response
+    {
+        $response = new Response($view);
+
+        return $publication->isPublic() ? $response
+            : $response->withHeaders(['X-Robots-Tag' => 'noindex', 'Cache-Control' => 'no-store, private']);
     }
 }

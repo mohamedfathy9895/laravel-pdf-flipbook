@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace FlipbookKit\Models;
 
+use DateTimeInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
+use SensitiveParameter;
 
 /**
  * Something readers can open. Its PDF may be replaced: each upload is a Version.
@@ -16,6 +19,9 @@ use Illuminate\Support\Str;
  * @property string $slug
  * @property string $title
  * @property string $direction "ltr" or "rtl"
+ * @property PublicationState $state as stored: see stateNow()
+ * @property int|null $published_at in Unix seconds; in the future while it is scheduled
+ * @property string|null $password_hash
  * @property int|null $current_version_id
  * @property Version|null $currentVersion
  */
@@ -23,14 +29,28 @@ final class Publication extends Model
 {
     protected $table = 'flipbook_publications';
 
-    protected $fillable = ['title', 'slug', 'direction'];
+    protected $fillable = ['title', 'slug', 'direction', 'state'];
 
-    protected $attributes = ['direction' => 'ltr'];
+    protected $hidden = ['password_hash'];
+
+    protected $attributes = ['direction' => 'ltr', 'state' => 'draft'];
+
+    protected $casts = [
+        'state' => PublicationState::class, 'published_at' => 'integer', 'current_version_id' => 'integer',
+    ];
 
     protected static function booted(): void
     {
         self::creating(function (self $publication): void {
             $publication->slug = self::freeSlug($publication->slug ?? $publication->title);
+        });
+        self::saving(static function (self $publication): void {
+            if ($publication->state === PublicationState::Scheduled) {
+                throw new InvalidArgumentException('A publication is scheduled by publish() with a date.');
+            }
+            if ($publication->state === PublicationState::Published) {
+                $publication->published_at ??= now()->getTimestamp();
+            }
         });
         // One by one, because the database would leave their files behind.
         self::deleting(function (self $publication): void {
@@ -48,6 +68,45 @@ final class Publication extends Model
     public function currentVersion(): BelongsTo
     {
         return $this->belongsTo(Version::class);
+    }
+
+    /** Decided by the date, so nothing has to run when the time comes. */
+    public function stateNow(): PublicationState
+    {
+        return $this->state === PublicationState::Published && $this->published_at > now()->getTimestamp()
+            ? PublicationState::Scheduled : $this->state;
+    }
+
+    /** Whether everybody may read it now, and search engines may list it. */
+    public function isPublic(): bool
+    {
+        return $this->stateNow() === PublicationState::Published && $this->password_hash === null;
+    }
+
+    /**
+     * Save it afterwards. Without a date it is published now, unless it was
+     * published before: then it keeps its date.
+     */
+    public function publish(?DateTimeInterface $at = null): self
+    {
+        $now = now()->getTimestamp();
+        $this->state = PublicationState::Published;
+        $this->published_at = $at?->getTimestamp() ?? min($this->published_at ?? $now, $now);
+
+        return $this;
+    }
+
+    /** Save it afterwards. Null takes the password away. */
+    public function protectWith(#[SensitiveParameter] ?string $password): self
+    {
+        $this->password_hash = $password === null ? null : password_hash($password, PASSWORD_DEFAULT);
+
+        return $this;
+    }
+
+    public function hasPassword(#[SensitiveParameter] string $password): bool
+    {
+        return $this->password_hash !== null && password_verify($password, $this->password_hash);
     }
 
     /** Keeps Arabic and other letters, which browsers show as they are. */
