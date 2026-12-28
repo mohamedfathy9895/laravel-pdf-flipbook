@@ -7,6 +7,7 @@ use FlipbookKit\Http\DashboardController;
 use FlipbookKit\Http\FileController;
 use FlipbookKit\Http\PageController;
 use FlipbookKit\Http\PublicationController;
+use FlipbookKit\Http\ShortLinkController;
 use FlipbookKit\Http\SitemapController;
 use FlipbookKit\Http\UploadController;
 use FlipbookKit\Http\VersionController;
@@ -33,6 +34,7 @@ Route::middleware((array) config('flipbook.routes.middleware'))
         Route::get('publications/{publication}/articles', [DashboardController::class, 'articles'])->name('publications.articles');
         Route::get('publications/{publication}/articles.json', [ArticleController::class, 'index'])->name('articles.index');
         Route::get('publications/{publication}/pdf', [DashboardController::class, 'versions'])->name('publications.versions');
+        Route::get('publications/{publication}/share', [DashboardController::class, 'share'])->name('publications.share');
         Route::post('publications/{publication}/articles', [ArticleController::class, 'store'])->name('articles.store');
         Route::patch('articles/{article}', [ArticleController::class, 'update'])->name('articles.update');
         Route::delete('articles/{article}', [ArticleController::class, 'destroy'])->name('articles.destroy');
@@ -52,6 +54,7 @@ Route::middleware((array) config('flipbook.routes.middleware'))
         Route::get('versions/{version}/pages/{number}/text', [FileController::class, 'text'])->name('text');
         Route::get('versions/{version}/files/{file}', [FileController::class, 'file'])->name('files');
         Route::get('articles/{article}/{file}', [ArticleController::class, 'file'])->name('articles.file');
+        Route::post('publications/{publication}/links', [ShortLinkController::class, 'create'])->name('links.create');
         Route::get('check', [FileController::class, 'check'])->name('check');
     });
 
@@ -66,3 +69,8 @@ Route::middleware((array) config('flipbook.routes.middleware'))
         Route::get('{publication}/{article}', [PageController::class, 'read'])->name('article');
         Route::post('{publication}/{article}', [PageController::class, 'unlock'])->name('article.unlock');
     });
+
+// Short addresses, which lead to those above.
+Route::middleware((array) config('flipbook.routes.middleware'))
+    ->get(config('flipbook.routes.short', 's').'/{code}', [ShortLinkController::class, 'follow'])
+    ->where('code', '[0-9A-Za-z]{1,16}')->name('flipbook.short');

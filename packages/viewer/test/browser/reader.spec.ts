@@ -48,13 +48,13 @@ test('everything can be done with the keyboard', async ({ page, site, browserNam
   await page.locator('body').click({ position: { x: 5, y: 400 } });
   await named(page, 'Pages and contents').focus();
   const visited: string[] = [];
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 10; i++) {
     visited.push(await page.evaluate(() => document.activeElement!.getAttribute('aria-label') ?? document.activeElement!.className));
     const outline = await page.evaluate(() => getComputedStyle(document.activeElement!).outlineStyle);
     if (i > 0) expect(outline, visited.at(-1)!).toBe('solid');
     await page.keyboard.press(tab);
   }
-  expect(visited).toEqual(['Pages and contents', 'Previous page', 'Go to page', 'Next page', 'Zoom out', 'Zoom in', 'Full screen', 'More', 'Document']);
+  expect(visited).toEqual(['Pages and contents', 'Previous page', 'Go to page', 'Next page', 'Zoom out', 'Zoom in', 'Share', 'Full screen', 'More', 'Document']);
   // The keys of the book also work on its buttons.
   await named(page, 'Next page').focus();
   await page.keyboard.press('ArrowRight');

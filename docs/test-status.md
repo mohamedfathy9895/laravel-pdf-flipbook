@@ -137,6 +137,14 @@ that fails, one with too many pages that only the browser could count; articles 
 stayed, moved or are gone; going back and forth; deleting an old one. In the three
 browsers: the same by a publisher, while somebody else has the old one open.
 
-**Untested:** the list with thousands of publications of which a person may change
+Tested sharing, on all four databases: one short link for each place; other names, a
+deleted article, codes that are taken; links that would lead elsewhere; every state.
+In the three browsers: QR codes read back by a decoder (also with Arabic and very long
+links); the address given to each network; copying, also where the browser refuses; a
+page shared by one reader and opened by another; what publishers save and send.
+
+**Untested:** whether each network still accepts its address, as they are never
+called by the tests; QR codes scanned from paper; the list of programs of a phone;
+the list with thousands of publications of which a person may change
 only a few; the limit on guessing behind a real proxy, and with Redis or
 Memcached as the cache.

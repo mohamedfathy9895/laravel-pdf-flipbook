@@ -68,6 +68,11 @@ final class PageController
                 'print' => (bool) ($reader['print'] ?? true),
                 'download' => ($reader['download'] ?? true)
                     ? $address('files', ['file' => 'document.pdf', 'download' => 1]) : false,
+                'share' => ($reader['share'] ?? true) ? [
+                    'url' => $article?->url() ?? $publication->url(),
+                    'text' => $article === null ? $publication->title : "{$article->title} - {$publication->title}",
+                    'short' => ['url' => $this->urls->route('flipbook.publications.show', $publication->id), 'article' => $article?->id],
+                ] + (is_array($reader['networks'] ?? null) ? ['networks' => array_values($reader['networks'])] : []) : false,
             ] + ($articles->isEmpty() ? [] : ['contents' => $this->contents($articles)]),
         ]));
     }

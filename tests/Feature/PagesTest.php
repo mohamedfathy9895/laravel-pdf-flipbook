@@ -39,6 +39,8 @@ final class PagesTest extends ProcessingTestCase
             'title' => 'Spring <issue> & "more"', 'page' => 1, 'direction' => 'ltr', 'language' => 'en', 'theme' => 'auto',
             'brand' => ['name' => 'The Site', 'href' => 'http://localhost'], 'print' => true,
             'download' => "http://localhost/flipbook/versions/{$version->id}/files/document.pdf?download=1",
+            'share' => ['url' => $version->publication->url(), 'text' => 'Spring <issue> & "more"',
+                'short' => ['url' => "http://localhost/flipbook/publications/{$version->publication_id}", 'article' => null]],
         ], $options);
         $this->get($options['source'])->assertOk();
         self::assertDoesNotMatchRegularExpression('~<script(?![^>]*\ssrc=| type="application/ld)|<style|\sstyle=|\son\w+=~', (string) $page->getContent(), 'a strict content policy allows nothing inside the page');

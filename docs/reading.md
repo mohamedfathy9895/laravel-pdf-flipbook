@@ -28,6 +28,7 @@ PDF.js that are loaded only for PDFs that need them.
 | `FLIPBOOK_NAME` | In the corner, with a link to your site. By default `APP_NAME` |
 | `FLIPBOOK_LOGO` | An image in its place, such as `/images/logo.svg` |
 | `FLIPBOOK_THEME` | `auto` (default), `light` or `dark` |
+| `FLIPBOOK_SHARE` | `false` hides the button for sharing: see [sharing.md](sharing.md) |
 | `FLIPBOOK_PRINT`, `FLIPBOOK_DOWNLOAD` | `false` hides the button. **This does not protect a PDF:** whoever can read it can also save it |
 
 The buttons speak the language of the application (`app()->getLocale()`), English

@@ -1,4 +1,4 @@
-// Builds dist/: the viewer with page-flip inside, its styles, and PDF.js
+// Builds dist/: the viewer with page-flip and uqr inside, its styles, and PDF.js
 // beside it, which is loaded only when a book is opened. All scripts end in
 // .js, because many web servers do not know .mjs and browsers then refuse it.
 import { build } from 'esbuild';
@@ -26,7 +26,7 @@ await build({
   outdir: 'dist',
   bundle: true, minify: true, sourcemap: false, format: 'esm', target: ['chrome110', 'firefox115', 'safari16.4'],
   legalComments: 'none', plugins: [withoutStyles], define: { PDFJS_VERSION: JSON.stringify(version) },
-  banner: { js: '/*! flipbook-kit, MIT. Contains page-flip by Nodlik, MIT. */' },
+  banner: { js: '/*! flipbook-kit, MIT. Contains page-flip by Nodlik, MIT, and uqr by Anthony Fu, MIT, after Project Nayuki. */' },
 });
 await build({ entryPoints: ['src/flipbook.css'], outdir: 'dist', bundle: true, minify: true, target: ['chrome110', 'firefox115', 'safari16.4'] });
 // The "legacy" build also runs in browsers that are a few years old.

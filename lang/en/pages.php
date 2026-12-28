@@ -103,6 +103,26 @@ return [
             'image' => 'Please choose a picture.',
         ],
     ],
+    'sharing' => [
+        'heading' => 'Share',
+        'about' => 'Send these to authors and readers. The links go on working when a name or the PDF changes.',
+        'closed' => 'This publication is not open to everybody yet, so these links will not work for all readers.',
+        'short' => 'Short link',
+        'url' => 'Address',
+        'text' => 'Text to send',
+        'text_about' => 'You can change it here before you copy it. It is not saved.',
+        'copy' => 'Copy',
+        'copy_text' => 'Copy the text',
+        'mail' => 'Send it by email',
+        'picture' => 'Save the picture',
+        'qr' => 'Save the QR code',
+    ],
+    // Shown by resources/js/share.js.
+    'sharing_words' => [
+        'copied' => 'Copied.',
+        'saved' => 'The QR code was saved.',
+        'failed' => 'The browser does not allow this. The text is selected: copy it with your keyboard.',
+    ],
     'pdf' => [
         'heading' => 'PDF',
         'replace' => 'Replace the PDF',

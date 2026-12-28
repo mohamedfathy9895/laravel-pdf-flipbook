@@ -1,5 +1,8 @@
 export { open, type Events, type Options, type Viewer } from './viewer.ts';
 export { read, type Contents, type Reader, type ReaderOptions } from './reader.ts';
+export { copy } from './copy.ts';
+export { qrPicture, saveQr } from './qr.ts';
+export type { ShareOptions } from './share.ts';
 export { openPdf, type OpenedPdf, type OpenOptions } from './pdf.ts';
 export { FlipbookError, fromServer, type Link, type Pdf } from './source.ts';
 export type { Strings } from './locales/strings.ts';

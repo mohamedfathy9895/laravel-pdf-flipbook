@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace FlipbookKit\Http;
 
 use FlipbookKit\Articles\Relocator;
+use FlipbookKit\Models\Article;
 use FlipbookKit\Models\Publication;
 use FlipbookKit\Models\PublicationState;
+use FlipbookKit\Models\ShortLink;
 use FlipbookKit\Models\Version;
 use FlipbookKit\Models\VersionStatus;
 use FlipbookKit\Processing\BrowserSupplied;
@@ -109,6 +111,32 @@ final class DashboardController
                 'articles' => ArticleController::list($publication),
                 'words' => __('flipbook::pages.article_editor') + ['errors' => __('flipbook::pages.settings.errors')],
             ],
+        ]);
+    }
+
+    /** What publishers pass on to authors and readers: links, QR codes, pictures and a text. */
+    public function share(Request $request, int $publication): View
+    {
+        $publication = $this->access->published($request, $publication);
+        $articles = $publication->articles()->get()->each->setRelation('publication', $publication);
+        $version = $publication->currentVersion;
+        $cover = $version?->cover_path === null ? null
+            : $this->urls->route('flipbook.files', ['version' => $version->id, 'file' => $version->share_path === null ? 'cover.jpg' : 'share.jpg']);
+        $kit = static function (?Article $article) use ($publication, $cover): array {
+            $short = ShortLink::to($publication, $article)->url();
+            $about = $article ?? $publication;
+
+            return [
+                'title' => $about->title, 'author' => $article?->author, 'url' => rawurldecode($about->url()), 'short' => $short,
+                'text' => implode("\n", array_filter([$about->title, $article?->author, $article?->excerpt, $short])),
+                'picture' => $article?->pictureUrl('share.jpg') ?? $cover, 'file' => $about->slug,
+            ];
+        };
+
+        return $this->views->make('flipbook::share', [
+            'assets' => $this->assets, 'publication' => $publication,
+            'public' => $version !== null && $publication->stateNow() === PublicationState::Published,
+            'kits' => [$kit(null), ...$articles->map($kit)->all()],
         ]);
     }
 

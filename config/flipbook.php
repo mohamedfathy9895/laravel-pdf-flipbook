@@ -81,6 +81,8 @@ return [
     | "name"     - in the corner, with a link to your site. APP_NAME by default.
     | "logo"     - an image in its place, such as "/images/logo.svg".
     | "theme"    - "auto" follows the device of the reader, "light" or "dark".
+    | "share"    - whether readers are offered links, QR codes and other sites.
+    | "networks" - which sites, such as ["whatsapp", "email"]. Null means all.
     | "print", "download" - whether readers are offered this. Hiding the buttons
     |                       does not protect a PDF.
     */
@@ -88,6 +90,8 @@ return [
         'name' => env('FLIPBOOK_NAME'),
         'logo' => env('FLIPBOOK_LOGO'),
         'theme' => env('FLIPBOOK_THEME', 'auto'),
+        'share' => (bool) env('FLIPBOOK_SHARE', true),
+        'networks' => null,
         'print' => (bool) env('FLIPBOOK_PRINT', true),
         'download' => (bool) env('FLIPBOOK_DOWNLOAD', true),
     ],
@@ -97,10 +101,12 @@ return [
     | "publish-flipbooks" can upload. Until your site defines it, nobody can.
     | "prefix" is the page for publishers, and all that is behind it.
     | "reader" comes before the name of a publication: /read/spring-issue
+    | "short"  comes before the code of a short link: /s/k7m2xqp
     */
     'routes' => [
         'prefix' => env('FLIPBOOK_PREFIX', 'flipbook'),
         'reader' => env('FLIPBOOK_READER_PREFIX', 'read'),
+        'short' => env('FLIPBOOK_SHORT_PREFIX', 's'),
         'middleware' => ['web'],
     ],
 

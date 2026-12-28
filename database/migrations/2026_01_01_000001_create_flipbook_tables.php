@@ -101,6 +101,19 @@ return new class extends Migration
             $table->unique(['scope', 'slug']);
         });
 
+        // Short addresses. "target" is "all", "a5" for an article, "p7" for a page or "a5/p7".
+        Schema::create('flipbook_short_links', function (Blueprint $table) {
+            $table->id();
+            $table->string('code', 16)->unique();
+            $table->string('target', 60);
+            $table->foreignId('publication_id')->constrained('flipbook_publications')->cascadeOnDelete();
+            // Links to an article that was deleted lead to its publication.
+            $table->foreignId('article_id')->nullable()->constrained('flipbook_articles')->nullOnDelete();
+            $table->unsignedInteger('page')->nullable();
+            $table->timestamps();
+            $table->unique(['publication_id', 'target']);
+        });
+
         // When cron and the queue worker last ran, and the lock of the cron command.
         Schema::create('flipbook_tasks', function (Blueprint $table) {
             $table->string('name', 40)->primary();
@@ -113,6 +126,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('flipbook_tasks');
+        Schema::dropIfExists('flipbook_short_links');
         Schema::dropIfExists('flipbook_redirects');
         Schema::dropIfExists('flipbook_articles');
         Schema::dropIfExists('flipbook_pages');

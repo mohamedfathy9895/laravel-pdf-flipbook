@@ -28,6 +28,9 @@ own controls; it takes the options under "Options" and returns the open book.
 The element needs a height. The folder `pdfjs` must stay beside `flipbook.js`,
 or be given as `pdfjs`.
 
+`qrPicture(text)` gives a QR code as an SVG element, and `saveQr(text, name)`
+saves it as a PNG.
+
 `openPdf()` opens a PDF without showing it, and downloads only what is asked for.
 
 ## Options of `read()`
@@ -44,6 +47,7 @@ All of those under "Options", and:
 | `contents` | A table of contents, `[{ title, page, items }]`. By default the one in the PDF |
 | `text` | A function that gives the text of a page to screen readers. By default it is read from the PDF |
 | `print` | `false` leaves out printing |
+| `share` | `false` leaves out sharing, or `{ url, text, at, short, networks }`, all optional: the link; what is sent with it; a function that adds a page to it, `(url, page) => string`; a function that asks your server for a short link, `async (page) => string`, where `page` is `null` for the whole document; and which networks to offer, such as `["whatsapp", "email"]` |
 | `download` | `false` leaves out the download, or another address to download from |
 
 **Leaving out "Download" does not protect a PDF.** Whoever can read it can also
@@ -102,6 +106,7 @@ that a PDF names are ignored.
 ## Languages and themes
 
 A language is one file in `src/locales`: copy `en.ts` and list it in `index.ts`.
+A network for sharing is one file in `src/networks`.
 A theme is one file in `src/themes`: copy `light.css` and list it in `reader.css`.
 A site can also set the same variables in its own styles:
 

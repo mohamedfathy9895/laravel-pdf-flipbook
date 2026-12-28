@@ -121,7 +121,7 @@ span.fbk-button { cursor: default; }
   box-shadow: 0 6px 24px rgb(0 0 0 / 25%);
 }
 .fbk-menu .fbk-button { width: 100%; }
-.fbk-menu .fbk-zooms { display: none; }
+.fbk-menu :is(.fbk-zooms, .fbk-narrow) { display: none; }
 .fbk-menu fieldset { margin: 0 0 6px; padding: 0 0 6px; border: 0; border-bottom: 1px solid var(--fbk-line); }
 .fbk-menu legend { padding: 4px 12px; color: var(--fbk-muted); font-size: 13px; }
 .fbk-menu label { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 6px; cursor: pointer; }
@@ -200,6 +200,19 @@ span.fbk-button { cursor: default; }
 .fbk-dialog form { margin: 0; }
 .fbk-dialog label { display: grid; gap: 8px; font-weight: 600; }
 .fbk-dialog p { min-height: 2.8em; margin: 8px 0 12px; color: var(--fbk-muted); font-size: 14px; }
+.fbk-share { width: min(440px, calc(100vw - 32px)); }
+.fbk-share .fbk-head { margin: -12px -12px 8px 0; padding: 0; }
+.fbk-reader[dir="rtl"] .fbk-share .fbk-head { margin: -12px 0 8px -12px; }
+.fbk-share h2 { margin: 0; font-size: 18px; }
+.fbk-copy { display: flex; gap: 8px; }
+.fbk-copy input { flex: 1; min-width: 0; }
+.fbk-reader .fbk-choices label { display: flex; align-items: center; min-height: 36px; font-weight: 400; cursor: pointer; }
+.fbk-choices input { width: 16px; height: 16px; margin: 0; accent-color: var(--fbk-accent); }
+.fbk-share p { min-height: 1.4em; margin: 4px 0 8px; }
+.fbk-share ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 4px; margin: 0 -12px 12px; padding: 0; list-style: none; }
+.fbk-share li .fbk-button { width: 100%; text-decoration: underline; }
+.fbk-qr svg { display: block; width: 160px; height: 160px; margin: 0 auto; border-radius: 6px; }
+.fbk-share > .fbk-button { margin: 4px auto 0; text-decoration: underline; }
 .fbk-actions { display: flex; gap: 8px; }
 .fbk-dialog button:disabled { opacity: 0.5; }
 
@@ -210,7 +223,8 @@ span.fbk-button { cursor: default; }
 }
 @container (max-width: 559px) {
   .fbk-bar { gap: 0; padding-inline: 2px; }
-  .fbk-end > .fbk-zooms, .fbk-brand { display: none; }
+  .fbk-end > :is(.fbk-zooms, .fbk-wide), .fbk-brand { display: none; }
+  .fbk-menu .fbk-narrow { display: block; }
   .fbk-menu .fbk-zooms { display: flex; justify-content: center; gap: 24px; }
   .fbk-where input { width: 62px; }
 }

@@ -3,6 +3,7 @@ import { localeFor } from './locales/index.ts';
 import type { Strings } from './locales/strings.ts';
 import { firstNumber } from './numbers.ts';
 import { PrintDialog } from './printer.ts';
+import { ShareDialog, type ShareOptions } from './share.ts';
 import { Sidebar, type Contents } from './sidebar.ts';
 import type { FlipbookError } from './source.ts';
 import type { ViewName } from './view.ts';
@@ -29,6 +30,8 @@ export interface ReaderOptions extends Omit<Options, 'signal' | 'words'> {
   print?: boolean;
   /** Whether readers are offered the PDF, or another address to download from. Hiding the button does not protect it. */
   download?: boolean | string;
+  /** Whether readers are offered a link to share, and which. */
+  share?: boolean | ShareOptions;
 }
 
 const VIEWS: ViewName[] = ['book', 'single', 'scroll'];
@@ -57,7 +60,7 @@ export class Reader {
   readonly #text: HTMLElement;
   readonly #closed = new AbortController();
   #opened!: (viewer: Viewer) => void;
-  #controls: { bar: HTMLElement; sidebar: Sidebar; printer: PrintDialog } | null = null;
+  #controls: { bar: HTMLElement; sidebar: Sidebar; printer: PrintDialog; share: ShareDialog | null } | null = null;
   readonly #timers = new Map<string, ReturnType<typeof setTimeout>>();
 
   /** Use read(). */
@@ -175,10 +178,20 @@ export class Reader {
       radio.addEventListener('change', () => viewer.setView(name));
       return radio;
     });
+    const share = options.share === false ? null
+      : new ShareDialog(viewer, strings, typeof options.share === 'object' ? options.share : {}, options.title ?? strings.document);
     const menu = make('div', { class: 'fbk-menu' },
       make('div', { class: 'fbk-zooms' }, ...zooms[1]),
       make('fieldset', {}, make('legend', {}, strings.view), ...views.map((radio) => make('label', {}, radio, strings[radio.value as ViewName]))));
     const drop = new Drop(more, menu);
+    const sharer = share && button(strings.share, () => share.open(), 'share');
+    if (share) {
+      sharer!.classList.add('fbk-wide');
+      // Narrow screens have room for one of them only: see reader.css.
+      const entry = button(`${strings.share}…`, () => { drop.set(false); share.open(); });
+      entry.classList.add('fbk-narrow');
+      menu.append(entry);
+    }
     if (options.print !== false) menu.append(button(strings.print, () => { drop.set(false); printer.open(); }));
     if (options.download !== false) menu.append(this.#download(() => drop.set(false)));
     document.addEventListener('pointerdown', (event) => {
@@ -190,11 +203,11 @@ export class Reader {
 
     const bar = make('div', { class: 'fbk-bar', role: 'group', 'aria-label': strings.controls },
       make('div', { class: 'fbk-side' }, opener, ...this.#brand()), pager,
-      make('div', { class: 'fbk-side fbk-end' }, make('div', { class: 'fbk-zooms' }, ...zooms[0]), this.#fullScreen(), more, menu));
+      make('div', { class: 'fbk-side fbk-end' }, make('div', { class: 'fbk-zooms' }, ...zooms[0]), ...(sharer ? [sharer] : []), this.#fullScreen(), more, menu));
     shell.prepend(bar);
     shell.querySelector('.fbk-body')!.prepend(sidebar.element);
-    shell.append(printer.element);
-    this.#controls = { bar, sidebar, printer };
+    shell.append(printer.element, ...(share ? [share.element] : []));
+    this.#controls = { bar, sidebar, printer, share };
 
     const pages = (): void => {
       number();
