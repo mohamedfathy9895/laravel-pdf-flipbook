@@ -54,6 +54,28 @@ export interface Strings extends LinkWords {
   copied: string;
   copyFailed: string;
   qrSave: string;
+  search: string;
+  /** The name of the field. */
+  searchFor: string;
+  searching: string;
+  searchNone: string;
+  /** Pages on which the words are, and how many of them are listed. */
+  searchFound: (total: number, shown: number) => string;
+  searchFailed: string;
+  /** Lets the reader choose words on the page. */
+  pick: string;
+  pickHint: string;
+  pickDone: string;
+  copiedText: string;
+  shareQuote: string;
+  quoteLong: (most: number) => string;
+  quoteFailed: string;
+  /** Shows the text of an article without its layout. */
+  readText: string;
+  larger: string;
+  smaller: string;
+  resume: (page: number) => string;
+  resumeGo: string;
   /** Read out when other pages are seen. */
   nowPages: (pages: number[], count: number) => string;
   nowZoom: (percent: number) => string;

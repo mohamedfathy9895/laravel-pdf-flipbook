@@ -10,6 +10,7 @@ use FlipbookKit\Http\PageController;
 use FlipbookKit\Http\PublicationController;
 use FlipbookKit\Http\ShortLinkController;
 use FlipbookKit\Http\SitemapController;
+use FlipbookKit\Http\TextController;
 use FlipbookKit\Http\UploadController;
 use FlipbookKit\Http\VersionController;
 use Illuminate\Support\Facades\Route;
@@ -57,11 +58,16 @@ Route::middleware((array) config('flipbook.routes.middleware'))
 
         // For readers.
         Route::get('versions/{version}/source', [FileController::class, 'source'])->name('source');
-        Route::get('versions/{version}/pages/{number}/text', [FileController::class, 'text'])->name('text');
+        Route::get('versions/{version}/pages/{number}/text', [TextController::class, 'text'])->name('text');
+        Route::get('versions/{version}/pages/{number}/words', [TextController::class, 'words'])->name('words');
+        Route::get('versions/{version}/pages/{number}/reading', [TextController::class, 'reading'])->name('reading');
+        // The limits are for each reader in a minute.
+        Route::get('versions/{version}/search', [TextController::class, 'search'])->middleware('throttle:300,1,flipbook-search')->name('search');
         Route::get('versions/{version}/files/{file}', [FileController::class, 'file'])->name('files');
         Route::get('videos/{video}/file', [HotspotController::class, 'file'])->name('videos.file');
         Route::get('articles/{article}/{file}', [ArticleController::class, 'file'])->name('articles.file');
-        Route::post('publications/{publication}/links', [ShortLinkController::class, 'create'])->name('links.create');
+        Route::post('publications/{publication}/links', [ShortLinkController::class, 'create'])->middleware('throttle:60,1,flipbook-links')->name('links.create');
+        Route::post('publications/{publication}/quotes', [TextController::class, 'quote'])->middleware('throttle:60,1,flipbook-quotes')->name('quotes.create');
         Route::get('check', [FileController::class, 'check'])->name('check');
     });
 

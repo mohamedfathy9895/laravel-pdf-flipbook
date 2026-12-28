@@ -19,8 +19,10 @@ use Illuminate\Database\UniqueConstraintViolationException;
  * @property int $publication_id
  * @property int|null $article_id null also after the article was deleted
  * @property int|null $page
+ * @property int|null $quote_id
  * @property Publication $publication
  * @property Article|null $article
+ * @property Quote|null $quote
  */
 final class ShortLink extends Model
 {
@@ -33,16 +35,16 @@ final class ShortLink extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['publication_id' => 'integer', 'article_id' => 'integer', 'page' => 'integer'];
+    protected $casts = ['publication_id' => 'integer', 'article_id' => 'integer', 'page' => 'integer', 'quote_id' => 'integer'];
 
     /** The same link every time, for the same place. */
-    public static function to(Publication $publication, ?Article $article = null, ?int $page = null): self
+    public static function to(Publication $publication, ?Article $article = null, ?int $page = null, ?Quote $quote = null): self
     {
-        $target = implode('/', array_filter([$article === null ? null : "a$article->id", $page === null ? null : "p$page"])) ?: 'all';
+        $target = implode('/', array_filter([$article === null ? null : "a$article->id", $page === null ? null : "p$page", $quote === null ? null : "q$quote->id"])) ?: 'all';
         for ($try = 1; ; $try++) {
             try {
                 return self::query()->createOrFirst(['publication_id' => $publication->id, 'target' => $target], [
-                    'code' => self::code(), 'article_id' => $article?->id, 'page' => $page,
+                    'code' => self::code(), 'article_id' => $article?->id, 'page' => $page, 'quote_id' => $quote?->id,
                 ]);
             } catch (UniqueConstraintViolationException $exception) {
                 // Another place has this code.
@@ -65,6 +67,12 @@ final class ShortLink extends Model
         return $this->belongsTo(Article::class);
     }
 
+    /** @return BelongsTo<Quote, $this> */
+    public function quote(): BelongsTo
+    {
+        return $this->belongsTo(Quote::class);
+    }
+
     public function url(): string
     {
         return route('flipbook.short', $this->code);
@@ -73,12 +81,16 @@ final class ShortLink extends Model
     /** Where it leads today. */
     public function target(): string
     {
+        if ($this->quote !== null) {
+            return $this->quote->setRelation('publication', $this->publication)->url();
+        }
         $url = $this->article?->setRelation('publication', $this->publication)->url() ?? $this->publication->url();
 
         return $this->page === null ? $url : "$url?page=$this->page";
     }
 
-    private static function code(): string
+    /** Hard to guess, and easy to copy by hand. */
+    public static function code(): string
     {
         $code = '';
         for ($i = 0; $i < self::LENGTH; $i++) {

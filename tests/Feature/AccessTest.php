@@ -61,6 +61,8 @@ final class AccessTest extends ProcessingTestCase
                 }
                 $new = $this->postJson("/flipbook/publications/{$version->publication_id}/links");
                 self::assertSame($may ? 200 : 404, $new->getStatusCode(), "$who: new short link");
+                $new = $this->postJson("/flipbook/publications/{$version->publication_id}/quotes", ['version' => $version->id, 'page' => 1, 'first' => 0, 'last' => 0]);
+                self::assertSame($may ? 200 : 404, $new->getStatusCode(), "$who: new quote");
                 // Only those whom nothing but the password keeps out are told of it.
                 $asked = $password && ! $may && ($state === 'published' || ($state === 'private' && $who === 'member'));
                 $page = $this->get($read);
@@ -95,7 +97,7 @@ final class AccessTest extends ProcessingTestCase
             'publications.show', 'publications.update', 'publications.destroy', 'publications.articles', 'publications.share', 'publications.videos', 'videos.store', 'videos.update', 'videos.destroy',
             'articles.index', 'articles.store', 'articles.update', 'articles.destroy', 'articles.picture'];
         // Those of filesOf(), the page itself, and "check", which needs a signature.
-        $readers = ['source', 'text', 'files', 'read', 'unlock', 'article', 'article.unlock', 'sitemap', 'articles.file', 'videos.file', 'links.create', 'short', 'check'];
+        $readers = ['source', 'text', 'words', 'reading', 'search', 'quotes.create', 'files', 'read', 'unlock', 'article', 'article.unlock', 'sitemap', 'articles.file', 'videos.file', 'links.create', 'short', 'check'];
         $names = collect(Route::getRoutes()->getRoutes())->map(static fn ($route): string => (string) $route->getName())
             ->filter(static fn (string $name): bool => str_starts_with($name, 'flipbook.'))
             ->map(static fn (string $name): string => substr($name, 9))->sort()->values()->all();
@@ -305,7 +307,7 @@ final class AccessTest extends ProcessingTestCase
             Storage::disk('books')->put($path, 'picture');
         }
         $version->forceFill($files + ['status' => 'ready', 'step' => null, 'page_count' => 1, 'text_source' => 'server'])->save();
-        $version->pages()->create(['number' => 1, 'width' => 600, 'height' => 800, 'quality' => 'good', 'text' => 'one', 'lines' => []]);
+        $version->pages()->create(['number' => 1, 'width' => 600, 'height' => 800, 'quality' => 'good', 'text' => 'one', 'search' => 'one', 'lines' => [[['one', 0, 0, 100, 20]]]]);
         $publication->currentVersion()->associate($version)->save();
         $article = $publication->articles()->create(['title' => 'First article', 'excerpt' => 'Secret excerpt', 'first_page' => 1]);
         Storage::disk('books')->put('article.jpg', 'picture');
@@ -325,7 +327,7 @@ final class AccessTest extends ProcessingTestCase
 
         $article = "/flipbook/articles/{$version->publication->articles()->firstOrFail()->id}";
 
-        return ["/flipbook/videos/{$version->hotspots()->firstOrFail()->id}/file", "$article/image.jpg", "$article/share.jpg", "$about/source", "$about/pages/1/text", "$about/files/document.pdf", "$about/files/document.pdf?download=1",
+        return ["/flipbook/videos/{$version->hotspots()->firstOrFail()->id}/file", "$article/image.jpg", "$article/share.jpg", "$about/source", "$about/pages/1/text", "$about/pages/1/words", "$about/pages/1/reading", "$about/search?q=one", "$about/files/document.pdf", "$about/files/document.pdf?download=1",
             "$about/files/cover.jpg", "$about/files/share.jpg"];
     }
 

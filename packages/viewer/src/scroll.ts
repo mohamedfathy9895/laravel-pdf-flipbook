@@ -1,5 +1,5 @@
 import type { Shelf } from './shelf.ts';
-import { clamp, element, type Desk, type View } from './view.ts';
+import { clamp, element, paperOf, type Desk, type View } from './view.ts';
 
 const GAP = 12;
 const WIDEST = 1000;
@@ -21,11 +21,7 @@ export class Scroll implements View {
 
   constructor(desk: Desk, index: number) {
     this.#desk = desk;
-    this.#papers = desk.leaves.map((leaf) => {
-      const paper = element('fbk-paper');
-      paper.dataset.page = String(leaf.page);
-      return paper;
-    });
+    this.#papers = desk.leaves.map(paperOf);
     this.#column = element('fbk-column', ...this.#papers);
     this.#area = element('fbk-scroll', this.#column);
     // Some browsers would make it a second stop for the Tab key.
@@ -57,6 +53,13 @@ export class Scroll implements View {
 
   goTo(index: number): void {
     this.#area.scrollTop = this.#tops[index]! - GAP;
+    this.#seen();
+  }
+
+  /** Moves a place of a leaf, as shares of its size, into sight. */
+  show(index: number, x: number, y: number): void {
+    this.#area.scrollTop = this.#tops[index]! + y * this.#height(index) - this.#area.clientHeight / 3;
+    this.#area.scrollLeft = this.#column.offsetLeft + x * this.#width - this.#area.clientWidth / 2;
     this.#seen();
   }
 

@@ -2,10 +2,15 @@ import { button, Drop, make, newId, relabel } from './dom.ts';
 import { localeFor } from './locales/index.ts';
 import type { Strings } from './locales/strings.ts';
 import { firstNumber } from './numbers.ts';
+import type { Mark } from './marks.ts';
 import { PrintDialog } from './printer.ts';
+import { QuoteBar, type MakeQuote } from './quoting.ts';
+import { ReadingDialog, type Passage } from './reading.ts';
+import { searchIn, SearchPanel, type Search } from './search.ts';
 import { ShareDialog, type ShareOptions } from './share.ts';
 import { Sidebar, type Contents } from './sidebar.ts';
 import type { FlipbookError } from './source.ts';
+import type { Line } from './text.ts';
 import type { ViewName } from './view.ts';
 import { open, type Options, type Viewer } from './viewer.ts';
 
@@ -32,11 +37,35 @@ export interface ReaderOptions extends Omit<Options, 'signal' | 'words'> {
   download?: boolean | string;
   /** Whether readers are offered a link to share, and which. */
   share?: boolean | ShareOptions;
+  /** Whether readers can search, or a function that does it. By default it looks through the text in the PDF. */
+  search?: boolean | Search;
+  /** Whether readers can choose words to copy, or a function that gives the lines of a page. By default those in the PDF. */
+  words?: boolean | ((page: number) => Promise<Line[]>);
+  /** Makes a link to words that the reader chose. Without it they can only be copied. */
+  quote?: MakeQuote;
+  /** Gives the article to which a page belongs as plain text. Without it this is not offered. */
+  passage?: (page: number) => Promise<Passage>;
+  /** Places that are coloured from the beginning. The first one is moved into sight. */
+  marks?: Mark[];
+  /** Something to tell the reader at the beginning. */
+  notice?: string;
+  /** A name for the document in this browser, under which it remembers the page. Without it nothing is remembered. */
+  resume?: string;
 }
 
 const VIEWS: ViewName[] = ['book', 'single', 'scroll'];
 /** Pages that fly past are not read out. */
 const REST = 400;
+
+/** What this browser remembers under a name. Browsers may refuse to remember anything. */
+function stored(name: string, value?: string): string | null {
+  try {
+    if (value !== undefined) localStorage.setItem(name, value);
+    return localStorage.getItem(name);
+  } catch {
+    return null;
+  }
+}
 
 /** Shows a PDF with everything a reader needs around it. The element must have a height. */
 export function read(root: HTMLElement, options: ReaderOptions): Reader {
@@ -60,7 +89,7 @@ export class Reader {
   readonly #text: HTMLElement;
   readonly #closed = new AbortController();
   #opened!: (viewer: Viewer) => void;
-  #controls: { bar: HTMLElement; sidebar: Sidebar; printer: PrintDialog; share: ShareDialog | null } | null = null;
+  #controls: { bar: HTMLElement; sidebar: Sidebar; search: SearchPanel | null; printer: PrintDialog; share: ShareDialog | null } | null = null;
   readonly #timers = new Map<string, ReturnType<typeof setTimeout>>();
 
   /** Use read(). */
@@ -87,6 +116,7 @@ export class Reader {
     this.#closed.abort();
     for (const timer of this.#timers.values()) clearTimeout(timer);
     this.#controls?.sidebar.destroy();
+    this.#controls?.search?.destroy();
     this.#controls?.printer.destroy();
     if (document.fullscreenElement === this.#shell) await document.exitFullscreen().catch(() => undefined);
     this.#shell.remove();
@@ -142,6 +172,17 @@ export class Reader {
       sidebar.drop.set(false);
       toBook();
     });
+    const finder = button(strings.search, () => undefined, 'search');
+    const search = options.search === false ? null
+      : new SearchPanel(viewer, finder, strings, typeof options.search === 'function' ? options.search : searchIn(viewer), () => {
+        if (!narrow()) return;
+        search!.drop.set(false);
+        toBook();
+      });
+    // One of them at a time beside the book.
+    opener.addEventListener('click', () => { if (sidebar.drop.isOpen) search?.drop.set(false); });
+    const find = (): void => { if (search!.drop.isOpen) sidebar.drop.set(false); };
+    finder.addEventListener('click', find);
     const printer = new PrintDialog(viewer, strings);
 
     // They point the way the pages lie, whatever the language of the buttons.
@@ -192,6 +233,23 @@ export class Reader {
       entry.classList.add('fbk-narrow');
       menu.append(entry);
     }
+    if (search) {
+      finder.classList.add('fbk-wide');
+      const entry = button(`${strings.search}…`, () => { drop.set(false); search.drop.set(true); find(); });
+      entry.classList.add('fbk-narrow');
+      menu.append(entry);
+    }
+    const quoting = options.words === false ? null
+      : new QuoteBar(viewer, strings, typeof options.words === 'function' ? options.words : undefined, share, options.quote);
+    if (quoting) {
+      menu.append(button(strings.pick, () => { drop.set(false); quoting.open(); }));
+      this.#notice.before(quoting.element);
+    }
+    if (options.passage) {
+      const reading = new ReadingDialog(viewer, strings, options.passage);
+      menu.append(button(strings.readText, () => { drop.set(false); void reading.open(); }));
+      shell.append(reading.element);
+    }
     if (options.print !== false) menu.append(button(strings.print, () => { drop.set(false); printer.open(); }));
     if (options.download !== false) menu.append(this.#download(() => drop.set(false)));
     document.addEventListener('pointerdown', (event) => {
@@ -202,12 +260,12 @@ export class Reader {
     });
 
     const bar = make('div', { class: 'fbk-bar', role: 'group', 'aria-label': strings.controls },
-      make('div', { class: 'fbk-side' }, opener, ...this.#brand()), pager,
+      make('div', { class: 'fbk-side' }, opener, ...(search ? [finder] : []), ...this.#brand()), pager,
       make('div', { class: 'fbk-side fbk-end' }, make('div', { class: 'fbk-zooms' }, ...zooms[0]), ...(sharer ? [sharer] : []), this.#fullScreen(), more, menu));
     shell.prepend(bar);
-    shell.querySelector('.fbk-body')!.prepend(sidebar.element);
+    shell.querySelector('.fbk-body')!.prepend(sidebar.element, ...(search ? [search.element] : []));
     shell.append(printer.element, ...(share ? [share.element] : []));
-    this.#controls = { bar, sidebar, printer, share };
+    this.#controls = { bar, sidebar, search, printer, share };
 
     const pages = (): void => {
       number();
@@ -229,7 +287,7 @@ export class Reader {
         larger!.setAttribute('aria-disabled', String(viewer.zoom >= 4));
       }
     };
-    viewer.on('pages', () => { pages(); this.#read(viewer, true); });
+    viewer.on('pages', () => { pages(); this.#read(viewer, true); this.#remember(viewer); });
     viewer.on('view', view);
     viewer.on('zoom', () => {
       zoom();
@@ -240,13 +298,37 @@ export class Reader {
     pages();
     view();
     zoom();
+    this.#begin(viewer);
     // So that it is read out in the right language. Empty means not known.
     this.#text.lang = '';
     viewer.document.getMetadata().then(({ info }) => { this.#text.lang = String((info as { Language?: string | null }).Language ?? ''); }).catch(() => undefined);
     // The keys of the book also work on the buttons around it.
     shell.addEventListener('keydown', (event) => {
-      if (!sidebar.element.contains(event.target as Node) && !menu.contains(event.target as Node)) viewer.key(event);
+      if (![sidebar.element, search?.element, menu].some((part) => part?.contains(event.target as Node))) viewer.key(event);
     });
+  }
+
+  /** What the reader should see or know when the book opens. */
+  #begin(viewer: Viewer): void {
+    const { marks = [], notice, resume } = this.#options;
+    const { close, resume: before, resumeGo } = this.#strings;
+    if (marks.length) {
+      viewer.highlight(marks);
+      viewer.reveal(marks[0]!);
+    }
+    const page = resume && viewer.pages[0] === 1 ? Number(stored(resume)) : 0;
+    const done = button(close, () => { this.#say(''); }, 'close');
+    if (notice) this.#say(notice, done);
+    else if (page > 1 && page <= viewer.pageCount && Number.isInteger(page)) {
+      this.#say(before(page), button(resumeGo, () => { viewer.goTo(page); this.#stage.focus({ preventScroll: true }); }), done);
+      // Whoever turns the pages has decided.
+      const stop = viewer.on('pages', () => { stop(); this.#say(''); });
+    }
+  }
+
+  #remember(viewer: Viewer): void {
+    const { resume } = this.#options;
+    if (resume) stored(resume, String(viewer.pages[0]));
   }
 
   #brand(): Node[] {

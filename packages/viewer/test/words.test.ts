@@ -1,14 +1,14 @@
 // Words and their boxes, from runs of text as PDF.js gives them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { wordsOf } from '../../resources/js/words.js';
+import { wordsOf, type Run } from '../src/words.ts';
 
 /** A page 800 points high, seen as it is. */
 const upright = { transform: [1, 0, 0, -1, 0, 800] };
 const styles = { f: { ascent: 0.8, descent: -0.2 } };
-const run = (str, x, width, more = {}) => ({ str, dir: 'ltr', transform: [10, 0, 0, 10, x, 700], width, fontName: 'f', hasEOL: false, ...more });
+const run = (str: string, x: number, width: number, more: Partial<Run> = {}): Run => ({ str, dir: 'ltr', transform: [10, 0, 0, 10, x, 700], width, fontName: 'f', hasEOL: false, ...more });
 const space = { str: ' ', dir: 'ltr', transform: [10, 0, 0, 10, 0, 700], width: 3, fontName: 'f', hasEOL: false };
-const words = (...items) => wordsOf({ items, styles }, upright);
+const words = (...items: (Run | { type: string })[]) => wordsOf({ items, styles }, upright);
 
 test('a run is cut into words, with their places from the top left', () => {
   assert.deepEqual(words(run('ab  cde', 100, 70)), [['ab', 100, 92, 120, 102], ['cde', 140, 92, 170, 102]]);
@@ -34,7 +34,7 @@ test('other words stay apart', () => {
 });
 
 test('joined shapes become plain letters', () => {
-  assert.equal(words(run('\uFEDB\uFE98\uFE8E\uFE8F', 100, 40))[0][0], 'كتاب');
+  assert.equal(words(run('\uFEDB\uFE98\uFE8E\uFE8F', 100, 40))[0]![0], 'كتاب');
 });
 
 test('pages that are shown turned, and larger units', () => {

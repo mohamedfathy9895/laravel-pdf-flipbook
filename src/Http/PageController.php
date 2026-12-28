@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace FlipbookKit\Http;
 
+use FlipbookKit\Extraction\TextQuality;
 use FlipbookKit\Models\Article;
 use FlipbookKit\Models\Hotspot;
 use FlipbookKit\Models\Publication;
+use FlipbookKit\Models\Quote;
 use FlipbookKit\Models\Version;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -41,25 +43,39 @@ final class PageController
         if ($given !== $publication->slug || $name !== $article?->slug) {
             return $this->moved($request, $article?->url() ?? $publication->url());
         }
+        $address = fn (string $name, array $more = []): string => $this->urls->route("flipbook.$name", ['version' => $version->id] + $more);
+        $code = $request->query('quote');
+        $quote = is_string($code) ? Quote::query()->where('publication_id', $publication->id)->where('code', $code)->first() : null;
+        $place = $quote?->placeIn($version);
+        $readable = $version->pages()->where('quality', TextQuality::Good->value)->exists();
+        $text = $version->text_source === null ? null : fn (string $name): string => str_replace('/0/', '/{page}/', $address($name, ['number' => 0]));
         $articles = $publication->articles()->get()->each->setRelation('publication', $publication);
         $videos = $version->hotspots()->get()->map(static fn (Hotspot $hotspot): ?array => $hotspot->forViewer())->filter()->values()->all();
         $reader = (array) $this->config->get('flipbook.reader');
-        $address = fn (string $name, array $more): string => $this->urls->route("flipbook.$name", ['version' => $version->id] + $more);
 
         return $this->answer($publication, $this->views->make('flipbook::read', [
             'publication' => $publication,
             'title' => $article === null ? $publication->title : "{$article->title} - {$publication->title}",
             'heading' => $article->title ?? $publication->title,
             // Only what everybody may read is shown to other sites.
-            'preview' => $publication->isPublic() ? Preview::of($version, $article) : null,
+            'preview' => $publication->isPublic() ? Preview::of($version, $article, $place === null ? null : $quote) : null,
             'assets' => $this->assets,
             // For read() of the viewer: see docs/viewer.md.
             'options' => [
                 'source' => $address('source', []),
                 // Null when the server has no text: the browser then reads it from the PDF.
-                'text' => $version->text_source === null ? null : str_replace('/0/', '/{page}/', $address('text', ['number' => 0])),
+                'text' => $text === null ? null : $text('text'),
+                // False when no page has text that can be trusted.
+                'search' => $text === null ? null : ($readable ? $address('search') : false),
+                'words' => $text === null ? null : ($readable ? $text('words') : false),
+                'reading' => $text !== null && $readable ? $text('reading') : false,
+                'quotes' => $text !== null && $readable && ($reader['share'] ?? true)
+                    ? ['url' => $this->urls->route('flipbook.publications.show', $publication->id), 'version' => $version->id] : false,
+                'marks' => $place === null ? [] : array_map(static fn (array $mark): array => [$place['page'], ...$mark], $place['marks']),
+                'notice' => is_string($code) && $place === null ? __('flipbook::pages.quote_gone') : null,
+                'resume' => "flipbook:{$publication->id}",
                 'title' => $publication->title,
-                'page' => $article->first_page ?? 1,
+                'page' => $place['page'] ?? $article->first_page ?? 1,
                 'direction' => $publication->direction,
                 'language' => str_replace('_', '-', app()->getLocale()),
                 'theme' => $reader['theme'] ?? 'auto',

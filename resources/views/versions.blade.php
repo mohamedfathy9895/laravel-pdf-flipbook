@@ -36,6 +36,9 @@
                         <button type="button" class="plain" data-do="delete" data-version="{{ $version->id }}" data-number="{{ $version->number }}">{{ __('flipbook::pages.pdf.delete') }}</button>
                     @endif
                 </p>
+                @if ($version->status->value === 'ready' && ($notice = $version->textNotice()) !== null)
+                    <p class="work">{{ $notice }}</p>
+                @endif
                 @if ($version->status->value !== 'ready')
                     <p class="work">{{ $version->errorMessage() ?? __('flipbook::pages.work.processing', ['percent' => $version->progress]) }}
                         <a href="{{ route('flipbook.publish', ['version' => $version->id]) }}">{{ __('flipbook::pages.work.'.($version->status->value === 'failed' ? 'solve' : 'follow')) }}</a></p>

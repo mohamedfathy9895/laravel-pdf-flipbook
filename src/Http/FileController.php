@@ -4,10 +4,7 @@ declare(strict_types=1);
 
 namespace FlipbookKit\Http;
 
-use FlipbookKit\Extraction\TextQuality;
-use FlipbookKit\Models\Page;
 use FlipbookKit\Models\Version;
-use FlipbookKit\Models\VersionStatus;
 use FlipbookKit\Storage\Delivery;
 use FlipbookKit\Uploads\PartSize;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -32,7 +29,7 @@ final class FileController
      */
     public function source(Request $request, int $version): JsonResponse
     {
-        $version = $this->version($request, $version);
+        $version = $this->access->version($request, $version);
         $original = $request->boolean('original');
         abort_if($original && ! $this->access->mayPublish($request, $version->publication), 404);
         $file = $original ? 'original.pdf' : 'document.pdf';
@@ -50,7 +47,7 @@ final class FileController
 
     public function file(Request $request, int $version, string $file): Response
     {
-        $version = $this->version($request, $version);
+        $version = $this->access->version($request, $version);
         abort_if($file === 'original.pdf' && ! $this->access->mayPublish($request, $version->publication), 404);
         $path = $this->path($version, $file);
         abort_if($path === null, 404);
@@ -58,18 +55,6 @@ final class FileController
         $name = $request->boolean('download') ? $version->publication->title.'.'.pathinfo($file, PATHINFO_EXTENSION) : null;
 
         return $this->delivery->respond($request, $version->disk, $path, self::TYPES[$file], $name);
-    }
-
-    /** The text of a page, for people who use a screen reader. Empty when it cannot be trusted. */
-    public function text(Request $request, int $version, int $number): JsonResponse
-    {
-        $version = $this->version($request, $version);
-        $page = Page::query()->where('version_id', $version->id)->where('number', $number)->first(['quality', 'text']);
-        // The browser of the publisher may still be sending it.
-        abort_if($page === null, 404);
-
-        return (new JsonResponse(['text' => $page->quality === TextQuality::Good ? $page->text : '']))
-            ->header('Cache-Control', 'private, no-cache');
     }
 
     /**
@@ -94,18 +79,5 @@ final class FileController
             'share.jpg' => $version->share_path,
             default => null,
         };
-    }
-
-    private function version(Request $request, int $id): Version
-    {
-        $version = Version::query()->find($id);
-        abort_if($version === null, 404);
-        if (! $this->access->mayRead($request, $version)) {
-            // Somebody who has the publication open is told that there is a new PDF.
-            abort($version->publication !== null && $version->status === VersionStatus::Ready
-                && $this->access->mayReadNow($request, $version->publication) ? 410 : 404);
-        }
-
-        return $version;
     }
 }

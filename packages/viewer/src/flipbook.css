@@ -56,6 +56,13 @@
   background: var(--fbk-paper);
 }
 
+/* Seen on light and on dark paper. */
+.fbk-marks { position: absolute; inset: 0; pointer-events: none; }
+.fbk-mark { position: absolute; border-radius: 2px; background: rgb(255 214 0 / 40%); box-shadow: 0 0 0 1px rgb(190 110 0 / 80%); }
+.fbk-chosen { background: rgb(40 110 220 / 30%); box-shadow: 0 0 0 1px rgb(40 110 220 / 80%); }
+@media (forced-colors: active) { .fbk-mark { outline: 2px solid Highlight; } }
+.fbk.fbk-picking, .fbk.fbk-picking * { cursor: text; touch-action: none; }
+
 .fbk-links { position: absolute; inset: 0; pointer-events: none; }
 .fbk-link {
   position: absolute;

@@ -218,7 +218,7 @@ final class ProcessingTest extends ProcessingTestCase
         $this->break($step);
         self::assertSame(RunResult::Failed, $this->process($version));
         if ($step === Step::Text) {
-            Page::query()->create(['version_id' => $version->id, 'number' => 1, 'width' => 1, 'height' => 1, 'quality' => 'good', 'text' => 'half', 'lines' => []]);
+            Page::query()->create(['version_id' => $version->id, 'number' => 1, 'width' => 1, 'height' => 1, 'quality' => 'good', 'text' => 'half', 'search' => 'half', 'lines' => []]);
         }
 
         self::assertTrue(app(Processor::class)->skip($version));

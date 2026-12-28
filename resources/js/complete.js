@@ -3,8 +3,8 @@
  * the number of pages, their text and the cover.
  */
 const same = new URL(import.meta.url).search;
-const [{ fromServer, openPdf }, { send }, { wordsOf }] = await Promise.all(
-  ['flipbook', 'uploader', 'words'].map((name) => import(`./${name}.js${same}`)),
+const [{ fromServer, openPdf, wordsOf }, { send }] = await Promise.all(
+  ['flipbook', 'uploader'].map((name) => import(`./${name}.js${same}`)),
 );
 
 /** Pixels on the longer side, as on the server. */

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace FlipbookKit\Models;
 
 use FlipbookKit\Compression\Outcome;
+use FlipbookKit\Extraction\TextQuality;
 use FlipbookKit\Processing\Step;
 use FlipbookKit\Storage\VersionFiles;
 use Illuminate\Database\Eloquent\Model;
@@ -94,6 +95,21 @@ final class Version extends Model
             ->map(static fn (object $page): array => [(float) $page->width, (float) $page->height])->all();
 
         return $sizes !== [] && count($sizes) === $this->page_count ? $sizes : null;
+    }
+
+    /** What the publisher should know about its text, or null. Says nothing before the text is there. */
+    public function textNotice(): ?string
+    {
+        if ($this->text_source === null) {
+            return null;
+        }
+        $without = $this->pages()->where('quality', '!=', TextQuality::Good->value)->pluck('number');
+
+        return match (true) {
+            $without->isEmpty() => null,
+            $without->count() >= $this->page_count => (string) __('flipbook::pages.pdf.no_text'),
+            default => (string) __('flipbook::pages.pdf.some_text', ['count' => $without->count(), 'page' => $without->first()]),
+        };
     }
 
     /** Why processing failed, for the publisher, in the language of the application. */

@@ -34,6 +34,14 @@ export function element(name: string, ...children: Node[]): HTMLDivElement {
   return div;
 }
 
+/** The place of a leaf, which its drawing fills. */
+export function paperOf({ page, half }: Leaf): HTMLDivElement {
+  const paper = element('fbk-paper');
+  paper.dataset.page = String(page);
+  if (half) paper.dataset.half = half;
+  return paper;
+}
+
 export const clamp = (value: number, low: number, high: number): number => Math.max(low, Math.min(high, value));
 
 /** The place left inside the padding. */

@@ -16,9 +16,13 @@ export function allowedWidth(leaf: Leaf, wanted: number): number {
 }
 
 /** Gives what lies over a leaf. */
-export interface Overlay { on(leaf: Leaf): Promise<HTMLElement[]> }
+export interface Overlay {
+  on(leaf: Leaf): Promise<HTMLElement[]>;
+  /** Coloured places, which may change: see refresh(). */
+  marks(leaf: Leaf): HTMLElement[];
+}
 
-interface Drawing { width: number; canvas: HTMLCanvasElement; links: HTMLElement | null }
+interface Drawing { width: number; canvas: HTMLCanvasElement; links: HTMLElement | null; marks: HTMLElement | null }
 
 /**
  * Draws the leaves that are looked at, one at a time, into their holders, and
@@ -51,11 +55,12 @@ export class Shelf {
   show(indexes: number[], width: (index: number) => number): void {
     this.#wanted = new Map(indexes.filter((i) => i >= 0 && i < this.#leaves.length)
       .map((i) => [i, allowedWidth(this.#leaves[i]!, width(i) * density())]));
-    for (const [index, { canvas, links }] of this.#drawn) {
+    for (const [index, { canvas, links, marks }] of this.#drawn) {
       if (this.#wanted.has(index)) continue;
       this.#drawn.delete(index);
       canvas.remove();
       links?.remove();
+      marks?.remove();
       // Safari frees the memory of a canvas late, unless it is made small.
       canvas.width = canvas.height = 0;
       const page = this.#leaves[index]!.page;
@@ -70,6 +75,20 @@ export class Shelf {
 
   canvas(index: number): HTMLCanvasElement | undefined {
     return this.#drawn.get(index)?.canvas;
+  }
+
+  get isClosed(): boolean {
+    return this.#closed;
+  }
+
+  /** Colours the marked places again. */
+  refresh(): void {
+    for (const [index, drawing] of this.#drawn) {
+      drawing.marks?.remove();
+      const marks = this.#links?.marks(this.#leaves[index]!) ?? [];
+      drawing.marks = marks.length ? element('fbk-marks', ...marks) : null;
+      if (drawing.marks) drawing.canvas.after(drawing.marks);
+    }
   }
 
   close(): void {
@@ -96,10 +115,13 @@ export class Shelf {
         if (canvas && this.#wanted.has(index)) {
           const before = this.#drawn.get(index);
           before?.canvas.remove();
-          this.#drawn.set(index, { width, canvas, links: before?.links ?? null });
+          this.#drawn.set(index, { width, canvas, links: before?.links ?? null, marks: before?.marks ?? null });
           // Below the links, which stay when a page is drawn again.
           this.#holders[index]!.prepend(canvas);
-          if (!before) void this.#link(index);
+          if (!before) {
+            this.refresh();
+            void this.#link(index);
+          }
         }
       } catch (error) {
         if (!this.#closed && (error as Error).name !== 'RenderingCancelledException') {

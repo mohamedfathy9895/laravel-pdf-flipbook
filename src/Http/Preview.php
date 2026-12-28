@@ -7,6 +7,7 @@ namespace FlipbookKit\Http;
 use Carbon\CarbonImmutable;
 use FlipbookKit\Models\Article;
 use FlipbookKit\Models\Publication;
+use FlipbookKit\Models\Quote;
 use FlipbookKit\Models\Version;
 
 /** What other sites show of a link, from tags in the page: see resources/views/preview.blade.php. */
@@ -26,7 +27,7 @@ final class Preview
         public readonly array $data,
     ) {}
 
-    public static function of(Version $version, ?Article $article): self
+    public static function of(Version $version, ?Article $article, ?Quote $quote = null): self
     {
         $publication = $version->publication;
         $own = $article?->pictureUrl('share.jpg');
@@ -38,7 +39,7 @@ final class Preview
             $article->title ?? $publication->title,
             $article?->url() ?? $publication->url(),
             (string) (config('flipbook.reader.name') ?: config('app.name')),
-            $article?->excerpt,
+            $quote === null ? $article?->excerpt : "“{$quote->text}”",
             $image,
             $own !== null ? $article->share_path !== null : $version->share_path !== null,
             $article?->author,

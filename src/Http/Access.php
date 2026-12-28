@@ -7,6 +7,7 @@ namespace FlipbookKit\Http;
 use FlipbookKit\Models\Publication;
 use FlipbookKit\Models\PublicationState;
 use FlipbookKit\Models\Version;
+use FlipbookKit\Models\VersionStatus;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Http\Request;
@@ -53,6 +54,20 @@ final class Access
     public function mayReadNow(Request $request, Publication $publication): bool
     {
         return $publication->currentVersion !== null && $this->mayRead($request, $publication->currentVersion);
+    }
+
+    /** For requests of readers, which name the version that they have open. */
+    public function version(Request $request, int $id): Version
+    {
+        $version = Version::query()->find($id);
+        abort_if($version === null, 404);
+        if (! $this->mayRead($request, $version)) {
+            // Somebody who has the publication open is told that there is a new PDF.
+            abort($version->publication !== null && $version->status === VersionStatus::Ready
+                && $this->mayReadNow($request, $version->publication) ? 410 : 404);
+        }
+
+        return $version;
     }
 
     /** For the pages and requests of publishers. People who are not signed in are led to the page for that. */

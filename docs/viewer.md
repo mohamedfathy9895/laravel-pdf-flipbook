@@ -28,6 +28,8 @@ own controls; it takes the options under "Options" and returns the open book.
 The element needs a height. The folder `pdfjs` must stay beside `flipbook.js`,
 or be given as `pdfjs`.
 
+All places are shares of the page, 0 to 1, from its top left corner.
+
 `qrPicture(text)` gives a QR code as an SVG element, and `saveQr(text, name)`
 saves it as a PNG.
 
@@ -46,6 +48,13 @@ All of those under "Options", and:
 | `brand` | `{ name, logo, href }`: your name, or an image in its place, at the beginning of the bar |
 | `contents` | A table of contents, `[{ title, page, items }]`. By default the one in the PDF |
 | `text` | A function that gives the text of a page to screen readers. By default it is read from the PDF |
+| `search` | `false` leaves out searching. By default it looks through the text in the PDF. Or a function for a server that knows the text, `async (query, signal) => ({ total, results: [{ page, snippet: [[text, found]], marks: [[x, y, width, height]] }] })` |
+| `words` | `false` leaves out choosing words. By default they come from the PDF. Or `async (page) => lines`, where a line is a list of `[text, x, y, width, height]` in the order of reading |
+| `quote` | Makes a link to chosen words: `async ({ page, first, last }) => ({ text, url, short })`, with the numbers of the first and last word on the page. Without it they can only be copied |
+| `passage` | Gives the article to which a page belongs as text, `async (page) => ({ title, author, pages: [{ page, parts: [["heading" or "text", words]] }] })`; `parts` is `null` when a page has no text. Without it "Read as text" is not offered |
+| `marks` | Places that are coloured from the beginning, `[{ page, x, y, width, height }]` |
+| `notice` | A message at the beginning |
+| `resume` | A name for the document. The browser then remembers the last page under it, and offers to go there |
 | `print` | `false` leaves out printing |
 | `share` | `false` leaves out sharing, or `{ url, text, at, short, networks }`, all optional: the link; what is sent with it; a function that adds a page to it, `(url, page) => string`; a function that asks your server for a short link, `async (page) => string`, where `page` is `null` for the whole document; and which networks to offer, such as `["whatsapp", "email"]` |
 | `download` | `false` leaves out the download, or another address to download from |
@@ -74,12 +83,15 @@ told why and can try again. `reader.destroy()` leaves the element as it was.
 
 - `pages`, `pageCount`, `view`, `zoom` (1 to 4)
 - `next()`, `previous()`, `goTo(page)`, `setView(view)`, `setZoom(zoom)`, `zoomIn()`, `zoomOut()`
+- `highlight(marks)` colours places on the pages, and `reveal(mark)` turns to one
+- `pick(onChoice)` lets the reader choose words until the function that it returns
+  is called; `onChoice` gets `{ page, first, last, text, marks }`, or `null`
 - `on(event, listener)` returns a function that stops listening. Events: `pages`,
   `view`, `zoom`, `stall` (the connection was lost: `true`, or is back: `false`)
   and `error`
 - `key(event)` does what a key stands for, for keys that are pressed on your own
   controls
-- `text(page)`, `ratio(page)` and `document`, the PDF as opened by PDF.js
+- `text(page)`, `lines(page)`, `ratio(page)` and `document`, the PDF as opened by PDF.js
 - `destroy()` leaves the element as it was
 
 Pages are numbered as in the PDF. `open()` fails with an error whose `code` is

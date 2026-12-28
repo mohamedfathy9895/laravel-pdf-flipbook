@@ -48,13 +48,13 @@ test('everything can be done with the keyboard', async ({ page, site, browserNam
   await page.locator('body').click({ position: { x: 5, y: 400 } });
   await named(page, 'Pages and contents').focus();
   const visited: string[] = [];
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 11; i++) {
     visited.push(await page.evaluate(() => document.activeElement!.getAttribute('aria-label') ?? document.activeElement!.className));
     const outline = await page.evaluate(() => getComputedStyle(document.activeElement!).outlineStyle);
     if (i > 0) expect(outline, visited.at(-1)!).toBe('solid');
     await page.keyboard.press(tab);
   }
-  expect(visited).toEqual(['Pages and contents', 'Previous page', 'Go to page', 'Next page', 'Zoom out', 'Zoom in', 'Share', 'Full screen', 'More', 'Document']);
+  expect(visited).toEqual(['Pages and contents', 'Search', 'Previous page', 'Go to page', 'Next page', 'Zoom out', 'Zoom in', 'Share', 'Full screen', 'More', 'Document']);
   // The keys of the book also work on its buttons.
   await named(page, 'Next page').focus();
   await page.keyboard.press('ArrowRight');
@@ -159,7 +159,7 @@ test('speaks Arabic, on a site in Arabic', async ({ page, site }) => {
   expect(more.x).toBeLessThan(200);
   await named(page, 'الصفحات والمحتويات').click();
   await audit(page);
-  expect((await page.locator('.fbk-sidebar').boundingBox())!.x).toBeGreaterThan(800);
+  expect((await page.locator('.fbk-sidebar:not(.fbk-search)').boundingBox())!.x).toBeGreaterThan(800);
 });
 
 test('prints the chosen pages', async ({ page, site }) => {

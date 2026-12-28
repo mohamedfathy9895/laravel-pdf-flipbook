@@ -99,8 +99,8 @@ test('the bar fits, and the side covers the book', async ({ page, site }) => {
   await page.getByRole('button', { name: 'Fit the page' }).tap();
   await expect(page.getByRole('radio')).toHaveCount(0);
   await page.getByRole('button', { name: 'Pages and contents' }).tap();
-  expect((await page.locator('.fbk-sidebar').boundingBox())!.width).toBe(320);
+  expect((await page.locator('.fbk-sidebar:not(.fbk-search)').boundingBox())!.width).toBe(320);
   await page.getByRole('button', { name: 'Page 4' }).tap();
-  await expect(page.locator('.fbk-sidebar')).toBeHidden();
+  await expect(page.locator('.fbk-sidebar:not(.fbk-search)')).toBeHidden();
   await seesPages(page, [4]);
 });

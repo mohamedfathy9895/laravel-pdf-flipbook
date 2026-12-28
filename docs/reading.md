@@ -53,6 +53,12 @@ These pages also name their one address (`canonical`) and carry structured data
 scheduled and private publications, and those with a password, are marked
 `noindex` and are not in the list.
 
+## Search, quotes and text
+
+See [search.md](search.md). The browser of a reader also remembers the last page of
+each publication, in its own storage, and offers to go there next time. Nothing
+about this is sent to the server.
+
 ## Changing the page
 
 ```

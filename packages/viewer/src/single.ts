@@ -1,5 +1,5 @@
 import type { Shelf } from './shelf.ts';
-import { element, room, type Desk, type View } from './view.ts';
+import { element, paperOf, room, type Desk, type View } from './view.ts';
 
 /** One page at a time, without movement. */
 export class Single implements View {
@@ -14,8 +14,7 @@ export class Single implements View {
     this.#desk = desk;
     this.#index = index;
     this.#papers = desk.leaves.map((leaf) => {
-      const paper = element('fbk-paper');
-      paper.dataset.page = String(leaf.page);
+      const paper = paperOf(leaf);
       paper.hidden = true;
       return paper;
     });

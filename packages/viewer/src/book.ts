@@ -1,7 +1,7 @@
 import { PageFlip, type Point, type Render } from 'page-flip';
 import { openWith, usualRatio } from './leaves.ts';
 import type { Shelf } from './shelf.ts';
-import { calm, clamp, element, room, type Desk, type View } from './view.ts';
+import { calm, clamp, element, paperOf, room, type Desk, type View } from './view.ts';
 
 const SMALLEST_PAGE = 220;
 const AHEAD = 5;
@@ -36,11 +36,7 @@ export class Book implements View {
     this.#index = index;
     this.#ratio = usualRatio(desk.leaves);
     this.#mirrored = desk.direction === 'rtl';
-    const papers = desk.leaves.map((leaf) => {
-      const paper = element('fbk-paper');
-      paper.dataset.page = String(leaf.page);
-      return paper;
-    });
+    const papers = desk.leaves.map(paperOf);
     const items = papers.map((paper) => element('fbk-leaf', paper));
     items[0]!.dataset.density = 'hard';
     items.at(-1)!.dataset.density = 'hard';

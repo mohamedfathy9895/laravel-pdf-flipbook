@@ -67,6 +67,8 @@ return new class extends Migration
             $table->float('height', precision: 53);
             $table->string('quality', 20);
             $table->longText('text');
+            // Without accents, capitals and signs: see FlipbookKit\Extraction\PlainText.
+            $table->longText('search');
             $table->json('lines');
             $table->unique(['version_id', 'number']);
         });
@@ -119,7 +121,24 @@ return new class extends Migration
             $table->unique(['scope', 'slug']);
         });
 
-        // Short addresses. "target" is "all", "a5" for an article, "p7" for a page or "a5/p7".
+        // Words that readers shared: the numbers of the first and last one on their page.
+        Schema::create('flipbook_quotes', function (Blueprint $table) {
+            $table->id();
+            $table->string('code', 16)->unique();
+            $table->foreignId('publication_id')->constrained('flipbook_publications')->cascadeOnDelete();
+            $table->foreignId('article_id')->nullable()->constrained('flipbook_articles')->nullOnDelete();
+            $table->foreignId('version_id')->nullable()->constrained('flipbook_versions')->nullOnDelete();
+            $table->unsignedInteger('page');
+            $table->unsignedInteger('first');
+            $table->unsignedInteger('last');
+            $table->text('text');
+            // Where they are in other PDFs of the publication.
+            $table->json('places')->nullable();
+            $table->timestamps();
+            $table->unique(['version_id', 'page', 'first', 'last']);
+        });
+
+        // Short addresses. "target" is "all", "a5" for an article, "p7" for a page, "a5/p7", or "q3" for a quote.
         Schema::create('flipbook_short_links', function (Blueprint $table) {
             $table->id();
             $table->string('code', 16)->unique();
@@ -128,6 +147,7 @@ return new class extends Migration
             // Links to an article that was deleted lead to its publication.
             $table->foreignId('article_id')->nullable()->constrained('flipbook_articles')->nullOnDelete();
             $table->unsignedInteger('page')->nullable();
+            $table->foreignId('quote_id')->nullable()->constrained('flipbook_quotes')->cascadeOnDelete();
             $table->timestamps();
             $table->unique(['publication_id', 'target']);
         });
@@ -145,6 +165,7 @@ return new class extends Migration
     {
         Schema::dropIfExists('flipbook_tasks');
         Schema::dropIfExists('flipbook_short_links');
+        Schema::dropIfExists('flipbook_quotes');
         Schema::dropIfExists('flipbook_redirects');
         Schema::dropIfExists('flipbook_hotspots');
         Schema::dropIfExists('flipbook_articles');

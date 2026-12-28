@@ -2,6 +2,7 @@ import { copy } from './copy.ts';
 import { button, make, newId } from './dom.ts';
 import type { Strings } from './locales/strings.ts';
 import { networks } from './networks/index.ts';
+import type { Quote } from './quoting.ts';
 import { qrPicture, saveQr } from './qr.ts';
 import type { Viewer } from './viewer.ts';
 
@@ -28,6 +29,8 @@ export class ShareDialog {
   readonly #field: HTMLInputElement;
   readonly #paged: HTMLInputElement;
   readonly #page = make('span');
+  readonly #quoted = make('blockquote', { dir: 'auto' });
+  #quote: Quote | null = null;
   readonly #short: HTMLInputElement;
   readonly #status: HTMLElement;
   readonly #code = make('div', { class: 'fbk-qr' });
@@ -54,10 +57,10 @@ export class ShareDialog {
       return [[make('a', { class: 'fbk-button', ...(site ? { target: '_blank', rel: 'noopener', 'aria-label': `${name} (${strings.newWindow})` } : {}) }, name), network.address]];
     });
     // Phones, and some computers, have their own list of programs.
-    const others = 'share' in navigator ? [make('li', {}, button(strings.shareOthers, () => { navigator.share({ url: this.#field.value, title: this.#text }).catch(() => undefined); }))] : [];
+    const others = 'share' in navigator ? [make('li', {}, button(strings.shareOthers, () => { navigator.share({ url: this.#field.value, title: this.#text, ...(this.#quote ? { text: `“${this.#quote.text}”` } : {}) }).catch(() => undefined); }))] : [];
     this.element = make('dialog', { class: 'fbk-dialog fbk-share', 'aria-labelledby': heading },
       make('div', { class: 'fbk-head' }, make('h2', { id: heading }, strings.share), button(strings.close, () => this.element.close(), 'close')),
-      make('div', { class: 'fbk-copy' }, this.#field, button(strings.copy, () => void this.#copy())),
+      this.#quoted, make('div', { class: 'fbk-copy' }, this.#field, button(strings.copy, () => void this.#copy())),
       make('div', { class: 'fbk-choices' }, make('label', {}, this.#paged, this.#page),
         ...(options.short ? [make('label', {}, this.#short, strings.shareShort)] : [])),
       this.#status,
@@ -69,7 +72,13 @@ export class ShareDialog {
     this.element.addEventListener('keydown', (event) => event.stopPropagation());
   }
 
-  open(): void {
+  /** @param quote shares these words instead of a page */
+  open(quote: Quote | null = null): void {
+    this.#quote = quote;
+    this.#quoted.textContent = quote ? `“${quote.text}”` : '';
+    this.#quoted.hidden = !quote;
+    this.#paged.parentElement!.hidden = quote !== null;
+    if (this.#options.short) this.#short.parentElement!.hidden = quote !== null && !quote.short;
     const page = this.#viewer.pages[0]!;
     this.#page.textContent = this.#strings.shareAt(page);
     this.#paged.value = String(page);
@@ -94,6 +103,11 @@ export class ShareDialog {
   }
 
   async #show(): Promise<void> {
+    if (this.#quote) {
+      this.#say('');
+      this.#set(this.#short.checked && this.#quote.short ? this.#quote.short : this.#quote.url);
+      return;
+    }
     const page = this.#paged.checked ? Number(this.#paged.value) : null;
     this.#set(this.#long(page));
     this.#say('');
@@ -123,7 +137,8 @@ export class ShareDialog {
 
   #set(url: string): void {
     this.#field.value = url;
-    for (const [link, address] of this.#links) link.href = address(url, this.#text);
+    const text = this.#quote ? `“${this.#quote.text}” ${this.#text}` : this.#text;
+    for (const [link, address] of this.#links) link.href = address(url, text);
     this.#code.replaceChildren(qrPicture(url));
   }
 }

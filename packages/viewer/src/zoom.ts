@@ -1,6 +1,6 @@
 import type { Shelf } from './shelf.ts';
 import { MOST_ZOOM } from './scroll.ts';
-import { clamp, element, room, type Desk } from './view.ts';
+import { clamp, element, paperOf, room, type Desk } from './view.ts';
 
 /** A view that can be looked at more closely. */
 export interface Zoomable {
@@ -95,6 +95,15 @@ export class Zoom {
     this.#place();
   }
 
+  /** Moves a place of a leaf, as shares of its size, to the middle. */
+  show(index: number, x: number, y: number): void {
+    const box = this.#boxes[index];
+    if (!this.#indexes.includes(index) || !box) return;
+    this.#x = this.#layer.clientWidth / 2 - (box.offsetLeft + x * box.offsetWidth) * this.#scale;
+    this.#y = this.#layer.clientHeight / 2 - y * box.offsetHeight * this.#scale;
+    this.#place();
+  }
+
   resize(): void {
     if (!this.#view) return;
     this.#show();
@@ -141,8 +150,7 @@ export class Zoom {
     this.#stage.style.width = `${this.#width}px`;
     this.#stage.style.height = `${this.#height}px`;
     this.#stage.replaceChildren(...this.#indexes.map((index, k) => {
-      const box = element('fbk-paper');
-      box.dataset.page = String(leaves[k]!.page);
+      const box = paperOf(leaves[k]!);
       box.style.width = `${this.#boxWidth(index)}px`;
       const drawn = view.canvas(index);
       if (drawn) {

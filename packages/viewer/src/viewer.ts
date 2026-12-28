@@ -3,13 +3,16 @@ import { Book } from './book.ts';
 import { gestures } from './gestures.ts';
 import { Links, type LinkWords } from './links.ts';
 import { pagesOf, toLeaves, type Direction, type DoublePages, type Leaf } from './leaves.ts';
+import { Marks, type Mark } from './marks.ts';
 import { openPdf, type OpenedPdf } from './pdf.ts';
+import { Picker, type Choice } from './picker.ts';
 import { Scroll } from './scroll.ts';
 import { Shelf } from './shelf.ts';
 import { Single } from './single.ts';
 import type { Pdf } from './source.ts';
 import { clamp, type Desk, type View, type ViewName } from './view.ts';
 import { Videos, type Video } from './videos.ts';
+import { linesOf, type Line } from './text.ts';
 import { Zoom } from './zoom.ts';
 
 export interface Options {
@@ -83,6 +86,9 @@ export class Viewer {
   readonly #zoom: Zoom;
   readonly #observer: ResizeObserver;
   readonly #stop: (() => void)[] = [];
+  readonly #marks = new Marks();
+  readonly #shelves = new Set<Shelf>();
+  #picker: Picker | null = null;
   #view: View;
   #seen = '';
   #size = '';
@@ -102,10 +108,14 @@ export class Viewer {
     const links = new Links(pdf.document, (page) => this.goTo(page), words);
     const videos = new Videos(options.videos ?? [], root, words);
     this.#stop.push(() => videos.destroy());
-    const overlay = { on: async (leaf: Leaf) => [...videos.on(leaf), ...await links.on(leaf).catch(() => [])] };
+    const overlay = { marks: (leaf: Leaf) => this.#marks.on(leaf), on: async (leaf: Leaf) => [...videos.on(leaf), ...await links.on(leaf).catch(() => [])] };
     this.#desk = {
       root, leaves, direction: this.direction,
-      shelf: (holders) => new Shelf(pdf.document, leaves, holders, this.#failed, overlay),
+      shelf: (holders) => {
+        const shelf = new Shelf(pdf.document, leaves, holders, this.#failed, overlay);
+        this.#shelves.add(shelf);
+        return shelf;
+      },
       turned: () => this.#turned(),
       zoomed: () => emit(listeners, 'zoom', this.zoom),
     };
@@ -167,6 +177,39 @@ export class Viewer {
     this.#view.goTo(this.#indexOf(page));
   }
 
+  /** Colours places on the pages, instead of those before. */
+  highlight(marks: Mark[]): void {
+    this.#marks.found = marks;
+    this.#recolour();
+  }
+
+  /** Turns to a place and moves it into sight. */
+  reveal({ page, x, y, width, height }: Mark): void {
+    const [across, down] = [x + width / 2, y + height / 2];
+    const index = this.#leaves.findIndex((leaf) => leaf.page === page && (!leaf.half || (leaf.half === 'right') === across > 0.5));
+    if (index < 0) return;
+    this.#view.goTo(index);
+    const share = this.#leaves[index]!.half ? across * 2 % 1 : across;
+    if (this.#view instanceof Scroll) this.#view.show(index, share, down); else if (this.#zoom.isOpen) this.#zoom.show(index, share, down);
+  }
+
+  /**
+   * Lets the reader choose words with the mouse, a finger or the keys, until
+   * the returned function is called. Pages turn by other means meanwhile.
+   *
+   * @param words gives the lines of a page; by default as the PDF holds them
+   */
+  pick(onChoice: (choice: Choice | null) => void, words: (page: number) => Promise<Line[]> = (page) => this.lines(page)): () => void {
+    this.#picker?.close();
+    const picker = new Picker(this, words, (choice) => {
+      this.#marks.chosen = choice?.marks ?? [];
+      this.#recolour();
+      onChoice(choice);
+    });
+    this.#picker = picker;
+    return () => picker.close();
+  }
+
   /** Another way of reading, at the same place. */
   setView(name: ViewName): void {
     if (name === this.view) return;
@@ -210,6 +253,12 @@ export class Viewer {
     return items.map((item) => ('str' in item ? item.str + (item.hasEOL ? '\n' : '') : '')).join('');
   }
 
+  /** The words of a page and their places, as the PDF holds them. */
+  async lines(page: number): Promise<Line[]> {
+    const found = await this.document.getPage(page);
+    return linesOf(await found.getTextContent(), found.getViewport({ scale: 1 }), found.userUnit);
+  }
+
   /**
    * Draws small pages, when asked to, into the given elements: one for each
    * page. Close it when they are no longer needed.
@@ -223,12 +272,17 @@ export class Viewer {
   async destroy(): Promise<void> {
     if (this.#closed) return;
     this.#closed = true;
+    this.#picker?.close();
     this.#listeners.clear();
     this.#observer.disconnect();
     this.#zoom.destroy();
     this.#view.destroy();
     for (const stop of this.#stop) stop();
     await this.#pdf.close();
+  }
+
+  #recolour(): void {
+    for (const shelf of this.#shelves) if (shelf.isClosed) this.#shelves.delete(shelf); else shelf.refresh();
   }
 
   #make(name: ViewName, index: number): View {

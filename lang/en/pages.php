@@ -4,6 +4,7 @@ return [
     // Of the language itself: "ltr" or "rtl".
     'direction' => 'ltr',
     'loading' => 'The document is loading. This needs JavaScript.',
+    'quote_gone' => 'The quoted words are no longer in this document.',
     'open_pdf' => 'Download the PDF',
     'password' => [
         'about' => 'This publication is protected by a password.',
@@ -179,6 +180,8 @@ return [
         'online' => 'Online',
         'megabytes' => ':size MB',
         'pages' => 'Pages: :count',
+        'no_text' => 'This PDF has no text that can be read: its pages are pictures, or its fonts do not name their letters. Search, quotes and reading as text are off. To have them, export the PDF with its text, or run text recognition (OCR) on it first.',
+        'some_text' => 'Pages without text that can be read: :count. Search, quotes and reading as text leave them out. First of them: page :page.',
         'back' => 'Put it online',
         'delete' => 'Delete',
         'new' => 'A new PDF for: :title',

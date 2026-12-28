@@ -156,3 +156,27 @@ called by the tests; QR codes scanned from paper; the list of programs of a phon
 the list with thousands of publications of which a person may change
 only a few; the limit on guessing behind a real proxy, and with Redis or
 Memcached as the cache.
+
+## Milestone 3: Search and quotes (complete)
+
+Tested the server, with the same cases on all four databases: capitals, accents, vowel
+marks, letters and digits that are written in several ways, joined prefixes, words
+over two lines, languages without spaces, signs that mean something to a database;
+pages that cannot be trusted and other publications; quotes that name words which do
+not exist, or bring their own text; quotes after a new PDF, after going back, after
+the old PDF or the article was deleted; articles as text; every state on every route.
+
+Tested in Chromium, Firefox and WebKit: coloured places in both directions of reading,
+zoomed, in every view and on halves of double pages; searching without a server; slow
+and failed answers; words chosen with the mouse, the keys and while zoomed, copied and
+shared; reading as text; going on where one stopped; English, Arabic and 320 pixels
+wide; axe without errors. Also through the Laravel package, on its three sites.
+
+By hand on six private real PDFs: 72 of 72 quotes that were chosen with the mouse were
+the right words, and a search in 84 pages took 0.1 seconds.
+
+**Untested:** words chosen with a finger on a real phone; publications with thousands of
+pages; how well articles with unusual layouts, such as tables and captions, read as text.
+
+Known limits: a search looks for the beginning of words, not for other forms of them
+(plurals, irregular verbs); a quote belongs to one page.
