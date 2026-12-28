@@ -13,12 +13,19 @@ final class PdfBuilder
     /** @var list<list<array{0: float, 1: float, 2: string, 3?: string}>> */
     private array $pages = [];
 
+    /** @var list<string> */
+    private array $entries = [];
+
     /** @param array<string, string> $glyphs character code => letters */
     public function __construct(private readonly array $glyphs = []) {}
 
-    /** @param list<array{0: float, 1: float, 2: string, 3?: string}> $words x, y from the bottom, codes in drawing order, and /ActualText */
-    public function page(array $words): self
+    /**
+     * @param  list<array{0: float, 1: float, 2: string, 3?: string}>  $words x, y from the bottom, codes in drawing order, and /ActualText
+     * @param  string  $entries more for the page itself, such as /Rotate 90
+     */
+    public function page(array $words, string $entries = ''): self
     {
+        $this->entries[] = $entries;
         $this->pages[] = $words;
 
         return $this;
@@ -51,7 +58,7 @@ final class PdfBuilder
                 $content .= "BT /F1 12 Tf $x $y Td $show ET\n";
             }
             $kids[] = "$page 0 R";
-            $objects[$page] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Resources << /Font << /F1 3 0 R >> >> /Contents '.($page + 1).' 0 R >>';
+            $objects[$page] = '<< /Type /Page '.$this->entries[$i].' /Parent 2 0 R /MediaBox [0 0 600 800] /Resources << /Font << /F1 3 0 R >> >> /Contents '.($page + 1).' 0 R >>';
             $objects[$page + 1] = $this->stream($content);
         }
         $objects[2] = '<< /Type /Pages /Kids ['.implode(' ', $kids).'] /Count '.count($kids).' >>';

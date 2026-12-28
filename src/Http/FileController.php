@@ -36,6 +36,7 @@ final class FileController
             'bytes' => $version->web_path === null ? $version->original_bytes : $version->web_bytes,
             // In seconds from now, because the clock of the reader may be wrong.
             'expires_in' => $link === null ? null : $this->delivery->linkSeconds(),
+            'pages' => $version->pageSizes(),
         ]))->header('Cache-Control', 'no-store');
     }
 

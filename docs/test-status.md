@@ -48,7 +48,19 @@ CORS rules in `storage.md`; who may read; files removed with their publication.
 `flipbook:doctor` finds missing ranges, low limits of the web server and missing
 CORS rules.
 
-**Untested:** a real shared host; Amazon S3 itself and other commercial storage;
+Tested the viewer (`sh docker/test-viewer.sh`), in Chromium, Firefox and WebKit,
+by looking at what is really on the screen: turning pages from left to right and
+from right to left, also halfway through a turn; double pages; one page at a
+time; scrolling; resizing; zoom by mouse, wheel and keys; the arrow keys;
+downloading and drawing only what is near; links that run out and lost
+connections, with a small stand-in for S3; several books on a page; closing a
+book without a trace. On phone screens, in Chromium and WebKit: taps and double
+taps. Swipes, pinches and scrolling past the book with real touches: in Chromium
+only. Looked at by hand with private real PDFs of up to 112 pages.
+
+**Untested:** the viewer on a real iPhone or Android phone, and in Safari itself
+(Playwright's WebKit is not the same); swipes and pinches in WebKit; the viewer
+together with the Laravel package and real S3 storage (planned with the reading page); a real shared host; Amazon S3 itself and other commercial storage;
 the upload client in real browsers (planned with the viewer); nginx, Apache and
 PHP-FPM (only PHP's own server was used); uploads of hundreds of megabytes; a
 queue worker killed during a job; Redis and other queues than "database" and
@@ -62,4 +74,4 @@ Known limit: a PDF with a damaged object index is refused, even where some PDF
 programs could still open it.
 
 **Not built yet:** the page with the upload form, the browser's part of the no-tools fallback (the server's
-part is done), the viewer and its controls, accessibility, PDF links, themes and languages.
+part is done), the page on which readers find the viewer, its controls, accessibility, PDF links, themes and languages.

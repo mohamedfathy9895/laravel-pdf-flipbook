@@ -9,6 +9,13 @@ services:
       # docker compose up -d --wait mysql mariadb pgsql
       FLIPBOOK_TEST_DB: "${FLIPBOOK_TEST_DB:-sqlite}"
 
+  # Node and the three browsers for the viewer: see docker/test-viewer.sh.
+  viewer:
+    image: mcr.microsoft.com/playwright:v1.66.1-noble
+    init: true
+    ipc: host
+    working_dir: /viewer
+
   # Test databases. They live in memory and are empty after a restart.
   mysql:
     image: mysql:8.4

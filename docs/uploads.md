@@ -56,7 +56,7 @@ answer in JSON.
 | `GET versions/{id}/status` | Progress, and the message of a failure |
 | `POST versions/{id}/retry`, `skip` | After a failure |
 | `POST versions/{id}/page-count`, `pages/{number}`, `cover` | From the browser, where the server has no Ghostscript or Poppler |
-| `GET versions/{id}/source` | For readers: the address of the PDF, and when it stops working |
+| `GET versions/{id}/source` | For readers: the address of the PDF, when it stops working, and the sizes of the pages |
 | `GET versions/{id}/files/{file}` | `document.pdf`, `cover.jpg` or `share.jpg` |
 
 Every request can be repeated safely.

@@ -1,0 +1,271 @@
+import type { PDFDocumentProxy } from 'pdfjs-dist';
+import { Book } from './book.ts';
+import { gestures } from './gestures.ts';
+import { pagesOf, toLeaves, type Direction, type DoublePages, type Leaf } from './leaves.ts';
+import { openPdf, type OpenedPdf } from './pdf.ts';
+import { Scroll } from './scroll.ts';
+import { Shelf } from './shelf.ts';
+import { Single } from './single.ts';
+import type { Pdf } from './source.ts';
+import { clamp, type Desk, type View, type ViewName } from './view.ts';
+import { Zoom } from './zoom.ts';
+
+export interface Options {
+  /** The address of the PDF, or a function that gives a link which may run out: see fromServer(). */
+  pdf: Pdf;
+  /** Of the text. Books read from right to left also turn that way. */
+  direction?: Direction;
+  /** "book" turns pages, "single" shows one page without movement, "scroll" shows all below each other. */
+  view?: ViewName;
+  /** The page to begin with, from 1. */
+  page?: number;
+  doublePages?: DoublePages;
+  /** Address of the folder "pdfjs". By default it is beside this file. */
+  pdfjs?: string;
+  /** Gives up opening the book. */
+  signal?: AbortSignal;
+}
+
+export interface Events {
+  /** Other pages are seen. */
+  pages: number[];
+  view: ViewName;
+  zoom: number;
+  /** The connection was lost (true) or is back (false). */
+  stall: boolean;
+  /** A page could not be drawn, or the PDF can no longer be read. */
+  error: Error;
+}
+
+const STEP = 1.5;
+
+/** Opens a PDF inside an element, which must have a height. */
+export async function open(root: HTMLElement, options: Options): Promise<Viewer> {
+  const listeners: Listeners = new Map();
+  const folder = (options.pdfjs ?? new URL('./pdfjs/', import.meta.url).href).replace(/\/?$/, '/');
+  const pdf = await openPdf(options.pdf, new URL(folder, document.baseURI).href, (error) => emit(listeners, 'error', error), {
+    onStall: (stalled) => emit(listeners, 'stall', stalled),
+    signal: options.signal,
+  });
+  try {
+    return new Viewer(root, pdf, toLeaves(await pdf.sizes(), options.direction ?? 'ltr', options.doublePages), options, listeners);
+  } catch (error) {
+    void pdf.close();
+    throw error;
+  }
+}
+
+type Listeners = Map<keyof Events, Set<(value: never) => void>>;
+
+function emit<K extends keyof Events>(listeners: Listeners, name: K, value: Events[K]): void {
+  for (const listener of [...listeners.get(name) ?? []]) (listener as (value: Events[K]) => void)(value);
+}
+
+export class Viewer {
+  readonly root: HTMLElement;
+  readonly pageCount: number;
+  readonly direction: Direction;
+  readonly document: PDFDocumentProxy;
+  readonly #pdf: OpenedPdf;
+  readonly #leaves: Leaf[];
+  readonly #listeners: Listeners;
+  readonly #desk: Desk;
+  readonly #zoom: Zoom;
+  readonly #observer: ResizeObserver;
+  readonly #stop: (() => void)[] = [];
+  #view: View;
+  #seen = '';
+  #size = '';
+  #closed = false;
+
+  /** Use open(). */
+  constructor(root: HTMLElement, pdf: OpenedPdf, leaves: Leaf[], options: Options, listeners: Listeners) {
+    this.root = root;
+    this.#pdf = pdf;
+    this.document = pdf.document;
+    this.pageCount = pdf.document.numPages;
+    this.direction = options.direction ?? 'ltr';
+    this.#leaves = leaves;
+    this.#listeners = listeners;
+    this.#desk = {
+      root, leaves, direction: this.direction,
+      shelf: (holders) => new Shelf(pdf.document, leaves, holders, (error) => emit(listeners, 'error', error)),
+      turned: () => this.#turned(),
+      zoomed: () => emit(listeners, 'zoom', this.zoom),
+    };
+    const focusable = root.hasAttribute('tabindex');
+    root.classList.add('fbk');
+    if (!focusable) root.tabIndex = 0;
+    this.#stop.push(() => {
+      root.classList.remove('fbk', 'fbk-zoomed');
+      if (!root.classList.length) root.removeAttribute('class');
+      delete root.dataset.view;
+      if (!focusable) root.removeAttribute('tabindex');
+    });
+    this.#view = this.#make(options.view ?? 'book', this.#indexOf(options.page ?? 1));
+    this.#seen = this.pages.join();
+    this.#zoom = new Zoom(this.#desk);
+    this.#size = this.#measure();
+    this.#observer = new ResizeObserver(() => this.#resized());
+    this.#observer.observe(root);
+    this.#stop.push(gestures(root, {
+      mode: () => (this.#zoom.isOpen ? 'zoomed' : this.#view instanceof Scroll ? 'none' : 'pages'),
+      box: () => (this.#view instanceof Scroll ? root.getBoundingClientRect() : (this.#view as Book | Single).box()),
+      turnAt: (x) => { if (!(this.#view instanceof Scroll)) (this.#view as Book | Single).turnAt(x); },
+      zoom: () => this.zoom,
+      zoomTo: (scale, x, y) => this.#zoomTo(scale, x, y),
+      move: (x, y) => this.#zoom.move(x, y),
+      hover: (x, y) => { if (this.#view instanceof Book) this.#view.hover(x, y); },
+      drag: (...way) => { if (this.#view instanceof Book) this.#view.drag(...way); },
+      release: (...way) => { if (!(this.#view instanceof Scroll)) (this.#view as Book | Single).release(...way); },
+    }));
+    const keys = (event: KeyboardEvent): void => this.#key(event);
+    root.addEventListener('keydown', keys);
+    this.#stop.push(() => root.removeEventListener('keydown', keys));
+  }
+
+  /** The pages that are seen, from 1. */
+  get pages(): number[] {
+    return pagesOf(this.#leaves, this.#view.open());
+  }
+
+  get view(): ViewName {
+    return this.#view.name;
+  }
+
+  /** 1 when the pages fit. */
+  get zoom(): number {
+    return this.#view instanceof Scroll ? this.#view.zoom : this.#zoom.scale;
+  }
+
+  next(): void {
+    this.#view.turn(1);
+  }
+
+  previous(): void {
+    this.#view.turn(-1);
+  }
+
+  /** @param page from 1; numbers beyond the ends lead to the first or last page */
+  goTo(page: number): void {
+    this.#view.goTo(this.#indexOf(page));
+  }
+
+  /** Another way of reading, at the same place. */
+  setView(name: ViewName): void {
+    if (name === this.view) return;
+    this.#zoom.close();
+    const index = this.#view.open()[0]!;
+    this.#view.destroy();
+    this.#view = this.#make(name, index);
+    emit(this.#listeners, 'view', name);
+    this.#turned();
+  }
+
+  /** @param zoom from 1, where the pages fit, to 4 */
+  setZoom(zoom: number): void {
+    this.#zoomTo(zoom <= 1 ? 0 : zoom);
+  }
+
+  zoomIn(): void {
+    this.setZoom(this.zoom * STEP);
+  }
+
+  zoomOut(): void {
+    this.setZoom(this.zoom / STEP < 1.05 ? 1 : this.zoom / STEP);
+  }
+
+  /** @returns a function that stops listening */
+  on<K extends keyof Events>(name: K, listener: (value: Events[K]) => void): () => void {
+    const all = this.#listeners.get(name) ?? new Set();
+    this.#listeners.set(name, all.add(listener));
+    return () => { all.delete(listener); };
+  }
+
+  /** Leaves the element as it was. */
+  async destroy(): Promise<void> {
+    if (this.#closed) return;
+    this.#closed = true;
+    this.#listeners.clear();
+    this.#observer.disconnect();
+    this.#zoom.destroy();
+    this.#view.destroy();
+    for (const stop of this.#stop) stop();
+    await this.#pdf.close();
+  }
+
+  #make(name: ViewName, index: number): View {
+    this.root.dataset.view = name;
+    return new { book: Book, single: Single, scroll: Scroll }[name](this.#desk, index);
+  }
+
+  #indexOf(page: number): number {
+    const wanted = clamp(Math.round(page) || 1, 1, this.pageCount);
+    return this.#leaves.findIndex((leaf) => leaf.page === wanted);
+  }
+
+  /** Views call this while they are being made as well, when there is nothing to tell yet. */
+  #turned(): void {
+    if (!this.#seen || this.#closed) return;
+    this.#zoom?.turned();
+    const { pages } = this;
+    if (pages.join() === this.#seen) return;
+    this.#seen = pages.join();
+    emit(this.#listeners, 'pages', pages);
+  }
+
+  #measure(): string {
+    return `${this.root.clientWidth} ${this.root.clientHeight}`;
+  }
+
+  #resized(): void {
+    const size = this.#measure();
+    // Nothing to do while the element is hidden.
+    if (size === this.#size || !this.root.clientWidth || !this.root.clientHeight) return;
+    this.#size = size;
+    this.#view.resize();
+    this.#zoom.resize();
+  }
+
+  /** A scale of 0 goes back to where the pages fit. */
+  #zoomTo(scale: number, x?: number, y?: number): void {
+    if (this.#view instanceof Scroll) {
+      const { left, top } = this.root.getBoundingClientRect();
+      this.#view.zoomAt(scale, x === undefined ? x : x - left, y === undefined ? y : y - top);
+    } else if (scale === 0) {
+      this.#zoom.close();
+    } else if (this.#zoom.isOpen) {
+      this.#zoom.to(scale, x, y);
+    } else {
+      this.#zoom.start(this.#view as Book | Single, scale, x, y);
+    }
+  }
+
+  #key(event: KeyboardEvent): void {
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+    if ((event.target as Element).closest('input, textarea, select, [contenteditable]')) return;
+    const [on, back] = this.direction === 'rtl' ? ['ArrowLeft', 'ArrowRight'] : ['ArrowRight', 'ArrowLeft'];
+    const zoomed = this.#zoom.isOpen;
+    // The browser scrolls with these keys.
+    const scrolls = this.#view instanceof Scroll;
+    const actions: Record<string, (() => void) | false> = {
+      [on]: !(scrolls && this.zoom > 1) && (() => this.next()),
+      [back]: !(scrolls && this.zoom > 1) && (() => this.previous()),
+      PageDown: !scrolls && (() => this.next()),
+      PageUp: !scrolls && (() => this.previous()),
+      Home: () => this.goTo(1),
+      End: () => this.goTo(this.pageCount),
+      '+': () => this.zoomIn(),
+      '=': () => this.zoomIn(),
+      '-': () => this.zoomOut(),
+      0: () => this.setZoom(1),
+      Escape: this.zoom > 1 && (() => this.setZoom(1)),
+      ArrowDown: zoomed && (() => this.#zoom.move(0, -80)),
+      ArrowUp: zoomed && (() => this.#zoom.move(0, 80)),
+    };
+    const action = Object.hasOwn(actions, event.key) && actions[event.key];
+    if (!action) return;
+    event.preventDefault();
+    action();
+  }
+}

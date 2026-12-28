@@ -56,6 +56,17 @@ final class PopplerExtractorTest extends TestCase
         self::assertSame([600.0, 800.0], [$pages[1]->width, $pages[1]->height]);
     }
 
+    public function test_words_are_placed_on_the_page_as_it_is_seen(): void
+    {
+        $crop = '/CropBox [50 100 550 750]';
+        $pdf = (new PdfBuilder)->page([[100, 700, 'a']], $crop)->page([[100, 700, 'a']], "$crop /Rotate 90")->page([[100, 700, 'a']], '/Rotate 180')->save($this->file());
+        $seen = array_map(static fn ($p): array => [$p->width, $p->height, round($p->lines[0][0]->left), round($p->lines[0][0]->top)], $this->read($pdf));
+
+        // The baseline is 50 from the left and 50 from the top of what is left after cropping.
+        self::assertSame([[500.0, 650.0, 50.0, 42.0], [650.0, 500.0, 598.0, 50.0]], [$seen[1], $seen[2]]);
+        self::assertSame([600.0, 800.0], [$seen[3][0], $seen[3][1]]);
+    }
+
     public function test_no_working_files_are_left_behind(): void
     {
         $before = glob(sys_get_temp_dir().'/flipbook-*', GLOB_ONLYDIR);

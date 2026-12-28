@@ -1,0 +1,87 @@
+.fbk {
+  --fbk-paper: #fff;
+  --fbk-number: #767676;
+  position: relative;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: 16px;
+  /* The arrow keys work in the book that has the focus. */
+  user-select: none;
+  -webkit-user-select: none;
+}
+.fbk [hidden] { display: none !important; }
+
+/* The whole area reacts to fingers; up and down still scrolls the site. */
+.fbk:not([data-view="scroll"]) { touch-action: pan-y; }
+.fbk.fbk-zoomed { touch-action: none; }
+
+.fbk-table {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+}
+.fbk-book { flex: none; }
+.fbk-mirrored .fbk-book, .fbk-mirrored .fbk-paper { transform: scaleX(-1); }
+
+.fbk-paper {
+  position: relative;
+  flex: none;
+  background: var(--fbk-paper);
+  box-shadow: 0 1px 6px rgb(0 0 0 / 25%);
+}
+/* Until the page is drawn. */
+.fbk-paper::before {
+  content: attr(data-page);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--fbk-number);
+  font: 1.5rem/1 system-ui, sans-serif;
+}
+.fbk-paper canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: var(--fbk-paper);
+}
+.fbk-leaf .fbk-paper { width: 100%; height: 100%; }
+
+.fbk-scroll {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  direction: ltr;
+  touch-action: pan-x pan-y;
+}
+.fbk-column { position: relative; margin: 0 auto; }
+.fbk-column .fbk-paper { position: absolute; width: 100%; }
+
+.fbk-zoom {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  overflow: hidden;
+  background: inherit;
+  cursor: grab;
+}
+.fbk-zoom:active { cursor: grabbing; }
+.fbk-stage {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  transform-origin: 0 0;
+}
+.fbk-stage .fbk-paper { height: 100%; }
+
+/* From page-flip, whose own copy of these a strict content policy blocks. */
+.stf__parent { position: relative; }
+.stf__wrapper { position: relative; width: 100%; height: 100%; }
+.stf__block { position: absolute; width: 100%; height: 100%; perspective: 2000px; }
+.stf__item { display: none; position: absolute; transform-style: preserve-3d; }
+.stf__outerShadow, .stf__innerShadow, .stf__hardShadow, .stf__hardInnerShadow { position: absolute; top: 0; left: 0; }

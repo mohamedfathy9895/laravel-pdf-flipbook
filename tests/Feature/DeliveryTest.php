@@ -34,7 +34,7 @@ final class DeliveryTest extends ProcessingTestCase
         $size = strlen($pdf);
 
         $url = $this->getJson("/flipbook/versions/{$version->id}/source")->assertOk()
-            ->assertJson(['bytes' => $size, 'expires_in' => null])->assertHeader('Cache-Control', 'no-store, private')->json('url');
+            ->assertJson(['bytes' => $size, 'expires_in' => null, 'pages' => [[600, 800], [600, 800], [600, 800]]])->assertHeader('Cache-Control', 'no-store, private')->json('url');
         $whole = $this->get($url)->assertOk()->assertHeader('Content-Type', 'application/pdf')
             ->assertHeader('Accept-Ranges', 'bytes')->assertHeader('Content-Length', (string) $size);
         self::assertSame($pdf, $whole->streamedContent());

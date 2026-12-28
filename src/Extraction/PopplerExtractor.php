@@ -15,6 +15,7 @@ final class PopplerExtractor
         private readonly float $timeout = 300,
         private readonly LigatureRepair $repair = new LigatureRepair,
         private readonly ReadingOrder $order = new ReadingOrder,
+        private readonly string $pdfinfo = 'pdfinfo',
     ) {}
 
     /** Poppler's own pdftotext; the Xpdf program of the same name lacks what is needed. */
@@ -42,8 +43,8 @@ final class PopplerExtractor
 
         try {
             $source = $this->repair->repair($pdf, $copy) > 0 ? $copy : $pdf;
-            (new Process([$this->binary, '-bbox', '-enc', 'UTF-8', $source, $output], timeout: $this->timeout))->mustRun();
-            yield from $this->parse($output);
+            (new Process([$this->binary, '-cropbox', '-bbox', '-enc', 'UTF-8', $source, $output], timeout: $this->timeout))->mustRun();
+            yield from $this->parse($output, $this->turned($pdf));
         } finally {
             foreach ([$copy, $output] as $file) {
                 if (is_file($file)) {
@@ -54,8 +55,33 @@ final class PopplerExtractor
         }
     }
 
-    /** @return Generator<int, PageText> */
-    private function parse(string $file): Generator
+    /**
+     * The pages that are shown turned to the side. pdftotext places their words
+     * as they are seen, but gives the width and height from before the turn.
+     *
+     * @return array<int, true>
+     */
+    private function turned(string $pdf): array
+    {
+        if ($this->pdfinfo === '') {
+            return [];
+        }
+        try {
+            $process = new Process([$this->pdfinfo, '-f', '1', '-l', '999999', $pdf], timeout: $this->timeout);
+            $process->run();
+        } catch (\Throwable) {
+            return [];
+        }
+        preg_match_all('~^Page\s+(\d+) rot:\s+(?:90|270)\s*$~m', $process->getOutput(), $m);
+
+        return array_fill_keys(array_map(intval(...), $m[1]), true);
+    }
+
+    /**
+     * @param  array<int, true>  $turned
+     * @return Generator<int, PageText>
+     */
+    private function parse(string $file, array $turned): Generator
     {
         $handle = fopen($file, 'rb');
         if ($handle === false) {
@@ -75,7 +101,8 @@ final class PopplerExtractor
                 } elseif (str_contains($line, '</page>')) {
                     $number++;
                     $all = implode(' ', array_map(static fn (Word $w): string => $w->text, $words));
-                    yield $number => new PageText($number, $width, $height, $this->order->lines($words), TextQuality::of($all));
+                    [$w, $h] = isset($turned[$number]) ? [$height, $width] : [$width, $height];
+                    yield $number => new PageText($number, $w, $h, $this->order->lines($words), TextQuality::of($all));
                 }
             }
         } finally {

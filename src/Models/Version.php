@@ -73,6 +73,20 @@ final class Version extends Model
         return $this->hasMany(Page::class)->orderBy('number');
     }
 
+    /**
+     * Width and height of every page as it is seen, in points. Null when some
+     * are not known.
+     *
+     * @return list<array{float, float}>|null
+     */
+    public function pageSizes(): ?array
+    {
+        $sizes = $this->pages()->toBase()->get(['width', 'height'])
+            ->map(static fn (object $page): array => [(float) $page->width, (float) $page->height])->all();
+
+        return $sizes !== [] && count($sizes) === $this->page_count ? $sizes : null;
+    }
+
     /** Why processing failed, for the publisher, in the language of the application. */
     public function errorMessage(): ?string
     {

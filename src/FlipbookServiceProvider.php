@@ -49,7 +49,7 @@ final class FlipbookServiceProvider extends ServiceProvider
             ? new NullCompressor
             : $app->make(GhostscriptCompressor::class));
         $this->app->bind(PopplerExtractor::class, fn () => new PopplerExtractor(
-            $this->text('poppler.pdftotext'), $this->number('poppler.timeout'),
+            $this->text('poppler.pdftotext'), $this->number('poppler.timeout'), pdfinfo: $this->text('poppler.pdfinfo'),
         ));
         $this->app->bind(PageCounter::class, fn ($app) => new PageCounter(
             $this->text('poppler.pdfinfo'),
