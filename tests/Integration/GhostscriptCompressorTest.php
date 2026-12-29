@@ -13,6 +13,7 @@ use FlipbookKit\Tests\Support\TemporaryFiles;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Process\Process;
 
 final class GhostscriptCompressorTest extends TestCase
 {
@@ -37,6 +38,36 @@ final class GhostscriptCompressorTest extends TestCase
         self::assertLessThan($result->before / 10, $result->after);
         self::assertSame(3, (new GhostscriptCompressor)->pageCount($target));
         self::assertSame($hash, md5_file($source), 'the original must not change');
+    }
+
+    public function test_the_first_pages_tell_nothing_of_the_others(): void
+    {
+        $pages = new PdfBuilder;
+        foreach (['one', 'two', 'three', 'four'] as $word) {
+            $pages->page([[50, 700, $word]]);
+        }
+        file_put_contents($attached = $this->file(), 'SECRETFILE');
+        // A table of contents, a link from page 1 to page 4, and a file inside.
+        $marks = '[/Title (SECRETCHAPTER) /Page 4 /OUT pdfmark [/_objdef {f} /type /stream /OBJ pdfmark [{f} (SECRETFILE) /PUT pdfmark '
+            .'[{f} << /Type /EmbeddedFile >> /PUT pdfmark [/Name (SECRETNAME) /FS << /Type /Filespec /F (SECRETNAME) /EF << /F {f} >> >> /EMBED pdfmark '
+            .'[/Dest /SECRETPLACE /Page 4 /View [/XYZ null null null] /DEST pdfmark';
+        $source = $this->file();
+        $run = static function (array $arguments, string $target): string {
+            (new Process(['gs', '-q', '-dSAFER', '-dBATCH', '-dNOPAUSE', '-sDEVICE=pdfwrite', '-dCompatibilityLevel=1.4', '-dCompressPages=false', '-dCompressStreams=false', "-sOutputFile=$target", ...$arguments]))->mustRun();
+
+            return (string) file_get_contents($target);
+        };
+        $whole = $run(['-c', $marks, '-f', $pages->save($this->file())], $source);
+        foreach (['SECRETCHAPTER', 'SECRETFILE', 'SECRETNAME'] as $secret) {
+            self::assertStringContainsString($secret, $whole, 'nothing would be tested');
+        }
+
+        $ghostscript = new GhostscriptCompressor;
+        self::assertTrue($ghostscript->firstPages($source, $target = $this->file(), 2));
+        self::assertSame(2, $ghostscript->pageCount($target));
+        self::assertStringNotContainsString('SECRET', file_get_contents($target).$run([$target], $this->file()));
+        // More pages than there are.
+        self::assertFalse($ghostscript->firstPages($source, $this->file(), 9));
     }
 
     public function test_a_light_pdf_is_left_alone(): void

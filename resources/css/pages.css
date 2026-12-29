@@ -46,7 +46,7 @@ fieldset[name="fields"]:disabled { opacity: .6; }
 .field small { display: block; margin-top: 4px; font-size: 14px; }
 .field div > small { margin: 0 0 4px; margin-inline-start: 24px; }
 .choice { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; margin-inline-end: 24px; }
-input:is([type="text"], [type="file"], [type="password"], [type="datetime-local"], [type="number"]), textarea {
+input:is([type="text"], [type="file"], [type="password"], [type="datetime-local"], [type="number"], [type="email"], [type="url"]), textarea, select {
   width: 100%;
   min-height: 44px;
   padding: 8px 12px;
@@ -72,6 +72,7 @@ button.plain { min-height: 32px; padding: 4px 0; background: none; color: var(--
 .buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
 .publishing h2 { margin: 0 0 16px; font-size: 20px; line-height: 1.4; }
+.publishing form + h2 { margin-block-start: 32px; }
 .publications h3 { margin: 0 0 4px; font-size: 16px; overflow-wrap: anywhere; }
 #paper { position: relative; min-height: 80px; margin-bottom: 12px; border: 1px solid var(--line); overflow: hidden; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
 #paper canvas { display: block; width: 100%; height: auto; }
@@ -83,7 +84,7 @@ button.plain { min-height: 32px; padding: 4px 0; background: none; color: var(--
 .kit .field { margin: 16px 0; }
 .qr svg { display: block; width: 160px; height: 160px; margin-top: 16px; border-radius: 8px; }
 button:disabled { cursor: default; }
-:is(a, button, input, textarea):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:is(a, button, input, textarea, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 #status:not(:empty) { margin: 24px 0 12px; }
 .error { margin: 0 0 20px; font-weight: 600; }
 .field .error { margin: 4px 0 0; }
@@ -94,7 +95,7 @@ progress { display: block; width: 100%; height: 12px; accent-color: var(--accent
 .statistics section { margin: 0 0 24px; padding: 20px; border-radius: 12px; background: var(--front); }
 .statistics section > p { margin: 0 0 16px; }
 .statistics h3 { margin: 24px 0 8px; font-size: 16px; }
-.statistics form { padding: 0; background: none; }
+:is(.statistics form, form.bare) { padding: 0; background: none; }
 .periods { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-bottom: 16px; }
 .periods a { padding: 4px 0; }
 .periods a[aria-current] { color: inherit; font-weight: 600; text-decoration: none; }

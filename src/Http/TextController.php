@@ -28,7 +28,7 @@ final class TextController
     /** The text of a page, for people who use a screen reader. */
     public function text(Request $request, int $version, int $number): JsonResponse
     {
-        $page = $this->page($this->access->version($request, $version), $number);
+        $page = $this->page($request, $this->access->version($request, $version), $number);
 
         return $this->answer(['text' => $page->quality === TextQuality::Good ? $page->text : '']);
     }
@@ -36,7 +36,7 @@ final class TextController
     /** The words of a page and their places, so that they can be chosen. */
     public function words(Request $request, int $version, int $number): JsonResponse
     {
-        $page = $this->page($this->access->version($request, $version), $number);
+        $page = $this->page($request, $this->access->version($request, $version), $number);
 
         return $this->answer(['lines' => $page->quality === TextQuality::Good ? (new WordMap($page))->places() : []]);
     }
@@ -46,18 +46,19 @@ final class TextController
         $version = $this->access->version($request, $version);
         $query = $request->query('q');
 
-        return $this->answer($finder->find($version, is_string($query) ? mb_substr(mb_scrub($query), 0, 200) : ''));
+        return $this->answer($finder->find($version, is_string($query) ? mb_substr(mb_scrub($query), 0, 200) : '', $this->access->pages($request, $version)));
     }
 
     /** The article to which a page belongs, or the page alone, as text without layout. */
     public function reading(Request $request, int $version, int $number): JsonResponse
     {
         $version = $this->access->version($request, $version);
-        $this->page($version, $number);
+        $this->page($request, $version, $number);
+        $last = $this->access->pages($request, $version) ?? PHP_INT_MAX;
         $article = $version->publication->articles()->where('first_page', '<=', $number)->where('last_page', '>=', $number)
             ->where(static fn ($query) => $query->whereNull('version_id')->orWhere('version_id', $version->id))->get()->last();
         $from = $article->first_page ?? $number;
-        $pages = $version->pages()->whereBetween('number', [$from, min($article->last_page ?? $number, $from + self::PAGES - 1)])->get();
+        $pages = $version->pages()->whereBetween('number', [$from, min($article->last_page ?? $number, $from + self::PAGES - 1, $last)])->get();
 
         return $this->answer([
             'title' => $article?->title, 'author' => $article?->author,
@@ -78,14 +79,17 @@ final class TextController
         // The words of an older PDF may be others.
         abort_if((int) $input['version'] !== $publication->current_version_id, 410);
         $version = $publication->currentVersion->setRelation('publication', $publication);
+        abort_unless($this->access->maySeePage($request, $version, (int) $input['page']), 403);
         $quote = Quote::choose($version, (int) $input['page'], (int) $input['first'], (int) $input['last']) ?? abort(422);
         $quote->setRelation('publication', $publication);
 
         return new JsonResponse(['text' => $quote->text, 'url' => $quote->url(), 'short' => ShortLink::to($publication, quote: $quote)->url()]);
     }
 
-    private function page(Version $version, int $number): Page
+    private function page(Request $request, Version $version, int $number): Page
     {
+        abort_unless($this->access->maySeePage($request, $version, $number), 403);
+
         // The browser of the publisher may still be sending it.
         return $version->pages()->where('number', $number)->first() ?? abort(404);
     }

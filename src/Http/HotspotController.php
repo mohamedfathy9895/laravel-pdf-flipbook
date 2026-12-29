@@ -57,6 +57,7 @@ final class HotspotController
     {
         $hotspot = Hotspot::query()->find($video);
         abort_unless($hotspot !== null && $hotspot->disk !== null && $hotspot->video !== null && $this->access->mayRead($request, $hotspot->version), 404);
+        abort_unless($this->access->maySeePage($request, $hotspot->version, $hotspot->page), 403);
 
         return $this->delivery->respond($request, $hotspot->disk, $hotspot->video, str_ends_with($hotspot->video, '.webm') ? 'video/webm' : 'video/mp4');
     }

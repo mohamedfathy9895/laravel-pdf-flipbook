@@ -15,11 +15,12 @@ use Symfony\Component\HttpFoundation\Response;
 /** The files of a version, for readers. */
 final class FileController
 {
-    private const TYPES = ['document.pdf' => 'application/pdf', 'original.pdf' => 'application/pdf', 'cover.jpg' => 'image/jpeg', 'share.jpg' => 'image/jpeg'];
+    private const TYPES = ['document.pdf' => 'application/pdf', 'preview.pdf' => 'application/pdf', 'original.pdf' => 'application/pdf', 'cover.jpg' => 'image/jpeg', 'share.jpg' => 'image/jpeg'];
 
     public function __construct(
         private readonly Access $access,
         private readonly Delivery $delivery,
+        private readonly Passes $passes,
         private readonly UrlGenerator $urls,
     ) {}
 
@@ -32,16 +33,21 @@ final class FileController
         $version = $this->access->version($request, $version);
         $original = $request->boolean('original');
         abort_if($original && ! $this->access->mayPublish($request, $version->publication), 404);
-        $file = $original ? 'original.pdf' : 'document.pdf';
+        $last = $this->access->pages($request, $version);
+        if ($last === 0) {
+            return (new JsonResponse(['error' => 'form'], 403))->header('Cache-Control', 'no-store');
+        }
+        $file = $original ? 'original.pdf' : ($last === null ? 'document.pdf' : 'preview.pdf');
         $path = $this->path($version, $file);
+        $sizes = $version->pageSizes();
         $link = $this->delivery->link($version->disk, $path, 'application/pdf');
 
         return (new JsonResponse([
-            'url' => $link ?? $this->urls->route('flipbook.files', ['version' => $version->id, 'file' => $file]),
-            'bytes' => $original || $version->web_path === null ? $version->original_bytes : $version->web_bytes,
+            'url' => $link ?? $this->urls->route('flipbook.files', ['version' => $version->id, 'file' => $file] + $this->passes->forAddresses($request)),
+            'bytes' => $last !== null ? $version->preview_bytes : ($original || $version->web_path === null ? $version->original_bytes : $version->web_bytes),
             // In seconds from now, because the clock of the reader may be wrong.
             'expires_in' => $link === null ? null : $this->delivery->linkSeconds(),
-            'pages' => $version->pageSizes(),
+            'pages' => $sizes === null || $last === null ? $sizes : array_slice($sizes, 0, $last),
         ]))->header('Cache-Control', 'no-store');
     }
 
@@ -51,6 +57,8 @@ final class FileController
         abort_if($file === 'original.pdf' && ! $this->access->mayPublish($request, $version->publication), 404);
         $path = $this->path($version, $file);
         abort_if($path === null, 404);
+        // Before the form is sent, there is only the PDF with the free pages.
+        abort_if(in_array($file, ['document.pdf', 'original.pdf'], true) && $this->access->pages($request, $version) !== null, 403);
         // The name under which it is saved, instead of being shown.
         $name = $request->boolean('download') ? $version->publication->title.'.'.pathinfo($file, PATHINFO_EXTENSION) : null;
 
@@ -75,6 +83,7 @@ final class FileController
         return match ($file) {
             'document.pdf' => $version->web_path ?? $version->original_path,
             'original.pdf' => $version->original_path,
+            'preview.pdf' => $version->preview_path,
             'cover.jpg' => $version->cover_path,
             'share.jpg' => $version->share_path,
             default => null,

@@ -31,3 +31,10 @@ export function make(tag, text, more = {}, work = null) {
   if (work) made.addEventListener('click', work);
   return made;
 }
+
+/** Asks before a form with "data-confirm" is sent. */
+export function confirmForms() {
+  for (const form of document.querySelectorAll('form[data-confirm]')) {
+    form.addEventListener('submit', (event) => { if (!confirm(form.dataset.confirm)) event.preventDefault(); });
+  }
+}

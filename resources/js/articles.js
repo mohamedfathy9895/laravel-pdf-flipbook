@@ -123,6 +123,7 @@ form.addEventListener('submit', async (event) => {
       if (image !== undefined) {
         const body = new FormData();
         if (image) body.set('image', image, 'image.jpg');
+        if (image && picture.value === 'page') body.set('page', saved.first_page);
         saved = await send({ url }, 'POST', `articles/${saved.id}/image`, body);
       }
     } catch (error) {

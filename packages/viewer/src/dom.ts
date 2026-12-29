@@ -26,6 +26,14 @@ export function relabel(made: HTMLButtonElement, label: string, picture: Icon): 
   made.replaceChildren(icon(picture));
 }
 
+/** Keeps the colours of a shell: "auto" follows the device. */
+export function follow(shell: HTMLElement, theme: string, signal: AbortSignal): void {
+  const dark = matchMedia('(prefers-color-scheme: dark)');
+  const set = (): void => { shell.dataset.theme = theme === 'auto' ? (dark.matches ? 'dark' : 'light') : theme; };
+  set();
+  if (theme === 'auto') dark.addEventListener('change', set, { signal });
+}
+
 let count = 0;
 export const newId = (): string => `fbk-${++count}`;
 

@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property array<int, array{int, int}>|null $places first and last page in other PDFs of the publication
  * @property string|null $image_disk
  * @property string|null $image_path
+ * @property int|null $image_page the page that the picture shows, or null for another picture
  * @property string|null $share_path the same picture as 1200 x 630, for link previews
  * @property Publication $publication
  */
@@ -35,9 +36,9 @@ final class Article extends Model
 
     protected $fillable = ['slug', 'title', 'section', 'author', 'excerpt', 'first_page', 'last_page'];
 
-    protected $hidden = ['image_disk', 'image_path', 'share_path', 'places'];
+    protected $hidden = ['image_disk', 'image_path', 'image_page', 'share_path', 'places'];
 
-    protected $casts = ['publication_id' => 'integer', 'first_page' => 'integer', 'last_page' => 'integer', 'version_id' => 'integer', 'places' => 'array'];
+    protected $casts = ['publication_id' => 'integer', 'first_page' => 'integer', 'last_page' => 'integer', 'version_id' => 'integer', 'image_page' => 'integer', 'places' => 'array'];
 
     protected static function booted(): void
     {
@@ -60,9 +61,24 @@ final class Article extends Model
         return route('flipbook.article', [$this->publication->slug, $this->slug]);
     }
 
-    /** The address of its picture: "image.jpg", or "share.jpg" for link previews. Null when it has none. */
-    public function pictureUrl(string $file = 'image.jpg'): ?string
+    /** Whether its picture shows a page that can be read only after sending the form of the publication. */
+    public function pictureIsClosed(): bool
     {
+        $free = $this->image_page === null ? null : $this->publication->leadForm?->freePages();
+
+        return $free !== null && $this->image_page > $free;
+    }
+
+    /**
+     * The address of its picture: "image.jpg", or "share.jpg" for link previews. Null when it has none.
+     *
+     * @param  bool  $closed  also gives pictures of closed pages, for publishers
+     */
+    public function pictureUrl(string $file = 'image.jpg', bool $closed = false): ?string
+    {
+        if (! $closed && $this->pictureIsClosed()) {
+            return null;
+        }
         $path = $file === 'share.jpg' ? $this->share_path ?? $this->image_path : $this->image_path;
 
         // Another address for another picture, because browsers and other sites keep them.

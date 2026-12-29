@@ -38,6 +38,12 @@ return new class extends Migration
             $table->unsignedBigInteger('web_bytes')->nullable();
             $table->string('cover_path')->nullable();
             $table->string('share_path')->nullable();
+            // The first pages alone, for readers who have not sent the form yet.
+            $table->string('preview_path')->nullable();
+            $table->unsignedInteger('preview_pages')->nullable();
+            $table->unsignedBigInteger('preview_bytes')->nullable();
+            $table->unsignedInteger('preview_tried')->nullable();
+            $table->unsignedTinyInteger('preview_tries')->default(0);
             $table->unsignedInteger('page_count')->nullable();
             $table->string('text_source', 10)->nullable();
             $table->string('compression', 20)->nullable();
@@ -89,6 +95,8 @@ return new class extends Migration
             $table->json('places')->nullable();
             $table->string('image_disk')->nullable();
             $table->string('image_path')->nullable();
+            // The page that it shows, when it was drawn from one.
+            $table->unsignedInteger('image_page')->nullable();
             $table->string('share_path')->nullable();
             $table->timestamps();
             $table->unique(['publication_id', 'slug']);
@@ -152,6 +160,58 @@ return new class extends Migration
             $table->unique(['publication_id', 'target']);
         });
 
+        // The questions to readers of a publication: see docs/leads.md.
+        Schema::create('flipbook_lead_forms', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('publication_id')->unique()->constrained('flipbook_publications')->cascadeOnDelete();
+            $table->boolean('active');
+            $table->string('place', 10);
+            $table->unsignedInteger('free_pages');
+            $table->boolean('required');
+            $table->string('title')->nullable();
+            $table->text('text')->nullable();
+            $table->string('button', 100)->nullable();
+            $table->json('ask');
+            $table->string('question')->nullable();
+            $table->text('consent')->nullable();
+            $table->boolean('consent_required');
+            $table->boolean('tracking');
+            $table->string('privacy_url', 1000)->nullable();
+            $table->string('mail_to')->nullable();
+            $table->string('webhook_url', 1000)->nullable();
+            $table->string('webhook_secret', 64)->nullable();
+            $table->timestamps();
+        });
+
+        Schema::create('flipbook_leads', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('publication_id')->constrained('flipbook_publications')->cascadeOnDelete();
+            $table->unsignedBigInteger('article_id')->nullable();
+            $table->unsignedInteger('page')->nullable();
+            $table->string('email');
+            $table->string('name')->nullable();
+            $table->string('company')->nullable();
+            $table->string('phone', 50)->nullable();
+            // The texts as they were shown to this reader.
+            $table->string('question')->nullable();
+            $table->text('answer')->nullable();
+            $table->text('consent')->nullable();
+            $table->text('tracking')->nullable();
+            $table->string('language', 20);
+            $table->timestamp('created_at')->nullable();
+        });
+
+        // Leads on their way to an email address or a webhook.
+        Schema::create('flipbook_deliveries', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('lead_id')->constrained('flipbook_leads')->cascadeOnDelete();
+            $table->string('destination', 40);
+            $table->unsignedTinyInteger('tries')->default(0);
+            $table->unsignedBigInteger('next_at')->nullable()->index();
+            $table->unsignedBigInteger('done_at')->nullable();
+            $table->text('error')->nullable();
+        });
+
         // Who read what, and for how long. Removed after a while: see "statistics" in config/flipbook.php.
         Schema::create('flipbook_visits', function (Blueprint $table) {
             $table->id();
@@ -213,6 +273,9 @@ return new class extends Migration
         Schema::dropIfExists('flipbook_daily');
         Schema::dropIfExists('flipbook_page_views');
         Schema::dropIfExists('flipbook_visits');
+        Schema::dropIfExists('flipbook_deliveries');
+        Schema::dropIfExists('flipbook_leads');
+        Schema::dropIfExists('flipbook_lead_forms');
         Schema::dropIfExists('flipbook_short_links');
         Schema::dropIfExists('flipbook_quotes');
         Schema::dropIfExists('flipbook_redirects');

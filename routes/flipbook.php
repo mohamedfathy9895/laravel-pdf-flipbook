@@ -6,6 +6,7 @@ use FlipbookKit\Http\ArticleController;
 use FlipbookKit\Http\DashboardController;
 use FlipbookKit\Http\FileController;
 use FlipbookKit\Http\HotspotController;
+use FlipbookKit\Http\LeadController;
 use FlipbookKit\Http\PageController;
 use FlipbookKit\Http\PublicationController;
 use FlipbookKit\Http\ShortLinkController;
@@ -21,7 +22,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware((array) config('flipbook.routes.middleware'))
     ->prefix((string) config('flipbook.routes.prefix'))
     ->name('flipbook.')
-    ->where(['publication' => '[0-9]{1,18}', 'version' => '[0-9]{1,18}', 'article' => '[0-9]{1,18}', 'video' => '[0-9]{1,18}', 'number' => '[0-9]{1,9}', 'token' => '[0-9a-f]{40}'])
+    ->where(['publication' => '[0-9]{1,18}', 'version' => '[0-9]{1,18}', 'article' => '[0-9]{1,18}', 'video' => '[0-9]{1,18}', 'lead' => '[0-9]{1,18}', 'number' => '[0-9]{1,9}', 'token' => '[0-9a-f]{40}'])
     ->group(function (): void {
         // For publishers. Each controller asks FlipbookKit\Http\Access.
         Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
@@ -54,6 +55,12 @@ Route::middleware((array) config('flipbook.routes.middleware'))
         Route::get('publications/{publication}/statistics.csv', [StatisticsController::class, 'export'])->name('statistics.export');
         Route::post('publications/{publication}/statistics/forget', [StatisticsController::class, 'forget'])->name('statistics.forget');
 
+        Route::get('publications/{publication}/leads', [LeadController::class, 'index'])->name('publications.leads');
+        Route::post('publications/{publication}/form', [LeadController::class, 'update'])->name('leads.form');
+        Route::get('publications/{publication}/leads.csv', [LeadController::class, 'export'])->name('leads.export');
+        Route::post('publications/{publication}/leads/retry', [LeadController::class, 'retry'])->name('leads.retry');
+        Route::post('leads/{lead}/delete', [LeadController::class, 'destroy'])->name('leads.destroy');
+
         Route::get('versions/{version}/status', [VersionController::class, 'status'])->name('versions.status');
         Route::post('versions/{version}/retry', [VersionController::class, 'retry'])->name('versions.retry');
         Route::post('versions/{version}/skip', [VersionController::class, 'skip'])->name('versions.skip');
@@ -75,6 +82,8 @@ Route::middleware((array) config('flipbook.routes.middleware'))
         Route::get('articles/{article}/{file}', [ArticleController::class, 'file'])->name('articles.file');
         Route::post('publications/{publication}/links', [ShortLinkController::class, 'create'])->middleware('throttle:60,1,flipbook-links')->name('links.create');
         Route::post('publications/{publication}/quotes', [TextController::class, 'quote'])->middleware('throttle:60,1,flipbook-quotes')->name('quotes.create');
+        Route::post('publications/{publication}/leads', [LeadController::class, 'create'])->middleware('throttle:10,1,flipbook-leads')
+            ->withoutMiddleware([PreventRequestForgery::class, VerifyCsrfToken::class])->name('leads.create');
         // Changes nothing for anybody who is signed in, and embedded readers have no session that could prove it.
         Route::post('versions/{version}/visits', [StatisticsController::class, 'report'])->middleware('throttle:120,1,flipbook-visits')
             ->withoutMiddleware([PreventRequestForgery::class, VerifyCsrfToken::class])->name('visits');

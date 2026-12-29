@@ -121,6 +121,20 @@ final class GhostscriptCompressor implements Compressor
         return false;
     }
 
+    /** A PDF of the first pages, with nothing of the others in it. */
+    public function firstPages(string $pdf, string $target, int $pages): bool
+    {
+        [$code] = $this->run([
+            '-sDEVICE=pdfwrite', '-dCompatibilityLevel=1.6', '-sColorConversionStrategy=LeaveColorUnchanged', '-dAutoRotatePages=/None',
+            // Attached files and the table of contents may tell what comes later.
+            '-dPreserveEmbeddedFiles=false', '-dNO_PDFMARK_OUTLINES=true', '-dFirstPage=1', "-dLastPage=$pages",
+            '-dSAFER', '-dNOPAUSE', '-dBATCH', '-dQUIET', '-sOutputFile='.$this->outputPath($target), $this->inputPath($pdf),
+        ], $this->timeout);
+        clearstatcache(true, $target);
+
+        return $code === 0 && is_file($target) && $this->pageCount($target) === $pages;
+    }
+
     /** A full path, so that a name cannot be taken for an option. */
     private function inputPath(string $path): string
     {

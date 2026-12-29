@@ -52,6 +52,7 @@ final class AccessTest extends ProcessingTestCase
     {
         $version = $this->version($state, $password ? self::PASSWORD : null);
         $article = $version->publication->articles()->firstOrFail();
+        $version->publication->leadForm()->create(['active' => true, 'required' => false]);
         foreach (['guest', 'reader', 'member', 'amal'] as $who) {
             foreach ([$version->publication->url(), $article->url()] as $read) {
                 $this->as($who);
@@ -63,6 +64,9 @@ final class AccessTest extends ProcessingTestCase
                 self::assertSame($may ? 200 : 404, $new->getStatusCode(), "$who: new short link");
                 $new = $this->postJson("/flipbook/publications/{$version->publication_id}/quotes", ['version' => $version->id, 'page' => 1, 'first' => 0, 'last' => 0]);
                 self::assertSame($may ? 200 : 404, $new->getStatusCode(), "$who: new quote");
+                $this->app->make('cache')->flush();
+                $sent = $this->postJson("/flipbook/publications/{$version->publication_id}/leads", ['email' => 'a@example.com']);
+                self::assertSame($may ? 200 : 404, $sent->getStatusCode(), "$who: form");
                 $visit = $this->postJson("/flipbook/versions/{$version->id}/visits", ['visit' => str_repeat('a', 32), 'pages' => [], 'last' => 1, 'seconds' => 0, 'actions' => []]);
                 self::assertSame($may ? 200 : 404, $visit->getStatusCode(), "$who: visit");
                 // Only those whom nothing but the password keeps out are told of it.
@@ -84,7 +88,8 @@ final class AccessTest extends ProcessingTestCase
                 self::assertSame($public, str_contains((string) $page->getContent(), 'og:'), "$who: preview");
                 if ($may || $asked) {
                     self::assertSame($public ? null : 'noindex', $page->headers->get('X-Robots-Tag'));
-                    self::assertSame(! $public, str_contains((string) $page->headers->get('Cache-Control'), 'no-store'));
+                    // Even when it is public, as it has a form here.
+                    self::assertStringContainsString('no-store', (string) $page->headers->get('Cache-Control'));
                 }
                 self::assertSame($may ? 303 : ($asked ? 422 : 404), $this->post($read, ['password' => 'wrong'])->getStatusCode(), "$who: answer");
                 $this->app->make('cache')->flush();
@@ -96,10 +101,10 @@ final class AccessTest extends ProcessingTestCase
     {
         $publishers = ['dashboard', 'publish', 'publications.edit', 'uploads.start', 'uploads.status', 'uploads.part', 'uploads.finish', 'uploads.cancel',
             'versions.status', 'versions.retry', 'versions.skip', 'versions.page-count', 'versions.page', 'versions.cover', 'versions.online', 'versions.destroy', 'publications.versions',
-            'publications.show', 'publications.update', 'publications.destroy', 'publications.articles', 'publications.share', 'publications.videos', 'publications.statistics', 'statistics.export', 'statistics.forget', 'videos.store', 'videos.update', 'videos.destroy',
+            'publications.show', 'publications.update', 'publications.destroy', 'publications.articles', 'publications.share', 'publications.videos', 'publications.statistics', 'statistics.export', 'statistics.forget', 'publications.leads', 'leads.form', 'leads.export', 'leads.retry', 'leads.destroy', 'videos.store', 'videos.update', 'videos.destroy',
             'articles.index', 'articles.store', 'articles.update', 'articles.destroy', 'articles.picture'];
         // Those of filesOf(), the page itself, and "check", which needs a signature.
-        $readers = ['source', 'text', 'words', 'reading', 'search', 'quotes.create', 'files', 'read', 'unlock', 'article', 'article.unlock', 'sitemap', 'articles.file', 'videos.file', 'links.create', 'visits', 'short', 'check'];
+        $readers = ['source', 'text', 'words', 'reading', 'search', 'quotes.create', 'files', 'read', 'unlock', 'article', 'article.unlock', 'sitemap', 'articles.file', 'videos.file', 'links.create', 'leads.create', 'visits', 'short', 'check'];
         $names = collect(Route::getRoutes()->getRoutes())->map(static fn ($route): string => (string) $route->getName())
             ->filter(static fn (string $name): bool => str_starts_with($name, 'flipbook.'))
             ->map(static fn (string $name): string => substr($name, 9))->sort()->values()->all();
@@ -115,10 +120,12 @@ final class AccessTest extends ProcessingTestCase
         $publication = "/flipbook/publications/{$version->publication_id}";
         $article = "/flipbook/articles/{$version->publication->articles()->firstOrFail()->id}";
         $video = "/flipbook/videos/{$version->hotspots()->firstOrFail()->id}";
+        $lead = $version->publication->leads()->create(['email' => 'a@example.com', 'language' => 'en']);
         foreach (['guest' => 401, 'member' => 404] as $who => $status) {
             $this->as($who);
             foreach ([['GET', $publication], ['PATCH', $publication], ['GET', "$about/status"], ['POST', "$about/retry"], ['POST', "$about/skip"],
-                ['POST', "$about/page-count"], ['POST', "$about/pages/1"], ['POST', "$about/cover"], ['POST', "$about/online"], ['DELETE', $about], ['GET', "$publication/pdf"], ['GET', "$publication/share"], ['GET', "$publication/videos"], ['GET', "$publication/statistics"], ['GET', "$publication/statistics.csv"], ['POST', "$publication/statistics/forget"], ['POST', "$publication/videos"], ['PATCH', $video], ['DELETE', $video],
+                ['POST', "$about/page-count"], ['POST', "$about/pages/1"], ['POST', "$about/cover"], ['POST', "$about/online"], ['DELETE', $about], ['GET', "$publication/pdf"], ['GET', "$publication/share"], ['GET', "$publication/videos"], ['GET', "$publication/statistics"], ['GET', "$publication/statistics.csv"], ['POST', "$publication/statistics/forget"],
+                ['GET', "$publication/leads"], ['GET', "$publication/leads.csv"], ['POST', "$publication/form"], ['POST', "$publication/leads/retry"], ['POST', "/flipbook/leads/{$lead->id}/delete"], ['POST', "$publication/videos"], ['PATCH', $video], ['DELETE', $video],
                 ['DELETE', $publication], ['GET', "$publication/articles.json"], ['GET', "$publication/articles"], ['POST', "$publication/articles"],
                 ['PATCH', $article], ['DELETE', $article], ['POST', "$article/image"]] as [$method, $address]) {
                 self::assertSame($status, $this->json($method, $address, ['state' => 'draft'])->getStatusCode(), "$who: $method $address");

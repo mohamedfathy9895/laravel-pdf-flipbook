@@ -66,7 +66,11 @@ export class Scroll implements View {
   turn(step: 1 | -1): void {
     // A last strip of the page before does not count.
     const line = this.#area.scrollTop + GAP + this.#area.clientHeight / 10;
-    this.goTo(clamp(this.#at(line) + step, 0, this.#papers.length - 1));
+    const next = this.#at(line) + step;
+    const { scrollTop, clientHeight, scrollHeight } = this.#area;
+    // The last page may be too short to reach the top.
+    if (step > 0 && (next === this.#papers.length || scrollTop + clientHeight >= scrollHeight - 1)) this.#desk.beyond();
+    this.goTo(clamp(next, 0, this.#papers.length - 1));
   }
 
   /** For the keys: the browser scrolls only what has the focus. */

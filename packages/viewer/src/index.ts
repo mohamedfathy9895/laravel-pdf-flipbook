@@ -1,5 +1,6 @@
 export { open, type Events, type Options, type Viewer } from './viewer.ts';
 export { read, type Contents, type Reader, type ReaderOptions } from './reader.ts';
+export { ask, type AskOptions, type FormField, type FormOptions } from './form.ts';
 export { copy } from './copy.ts';
 export { qrPicture, saveQr } from './qr.ts';
 export type { ShareOptions } from './share.ts';

@@ -41,7 +41,7 @@ export class Single implements View {
 
   turn(step: 1 | -1): void {
     const next = this.#index + step;
-    if (next >= 0 && next < this.#papers.length) this.goTo(next);
+    if (next >= 0 && next < this.#papers.length) this.goTo(next); else if (step > 0) this.#desk.beyond();
   }
 
   resize(): void {

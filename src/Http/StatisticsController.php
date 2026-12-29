@@ -26,7 +26,7 @@ final class StatisticsController
     /** Days that can be looked at together. */
     public const PERIODS = [7, 30, 90, 365];
 
-    public function __construct(private readonly Access $access, private readonly Totals $totals) {}
+    public function __construct(private readonly Access $access, private readonly Totals $totals, private readonly Passes $passes) {}
 
     /** What a reader did so far: see resources/js/visit.js. */
     public function report(Request $request, Recorder $recorder, Counter $counter, Validator $validator, int $version): JsonResponse
@@ -55,7 +55,7 @@ final class StatisticsController
             'pages' => array_map(intval(...), array_filter($input['pages'], is_int(...), ARRAY_FILTER_USE_KEY)),
             'last' => (int) $input['last'], 'seconds' => (int) $input['seconds'],
             'actions' => array_values(array_map(static fn (array $action): array => [(string) $action[0], (string) $action[1]], $input['actions'])),
-        ], $this->person($request));
+        ], $this->person($request, $version->publication));
 
         return new JsonResponse(['stop' => false, 'over' => ! $going]);
     }
@@ -130,8 +130,13 @@ final class StatisticsController
         return in_array($request->integer('days'), self::PERIODS, true) ? $request->integer('days') : 30;
     }
 
-    private function person(Request $request): ?Person
+    private function person(Request $request, Publication $publication): ?Person
     {
+        $lead = $this->passes->lead($request, $publication);
+        $lead = $lead === null ? null : $publication->leads()->whereNotNull('tracking')->find($lead);
+        if ($lead !== null) {
+            return new Person('lead:'.sha1($lead->email), $lead->name === null ? $lead->email : "$lead->name ($lead->email)", $lead->id);
+        }
         $user = $request->user();
         if ($user === null || ! config('flipbook.statistics.name_signed_in')) {
             return null;

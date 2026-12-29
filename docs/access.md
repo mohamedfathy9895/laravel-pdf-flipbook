@@ -48,13 +48,19 @@ or all readers share one address and lock each other out.
 This needs the sessions of the `web` middleware, and a cache that is kept between
 requests, as in every new Laravel application.
 
+## Forms
+
+A [form](leads.md) can ask readers who they are before they read on. It is no
+protection like a password: anybody can send it.
+
 ## Changing it
 
 Publishers find all their publications at `/flipbook`. The settings of each hold
 the title, the reading direction, the state, the date and the password. Dates are
 shown and entered in the time zone of the publisher's browser. The list also leads
 to PDFs that failed, are still being processed, or lack their text or cover.
-A publication can also be deleted there, with its PDF and [articles](articles.md).
+A publication can also be deleted there, with its PDF, [articles](articles.md), statistics
+and answers from readers.
 
 In code:
 

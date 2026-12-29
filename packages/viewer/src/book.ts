@@ -91,7 +91,7 @@ export class Book implements View {
 
   turn(step: 1 | -1): void {
     if (this.#flip.render.animation) this.#settle();
-    if (!this.#may(step)) return;
+    if (!this.#may(step)) return void (step > 0 && this.#desk.beyond());
     if (calm()) {
       this.goTo(step > 0 ? this.open().at(-1)! + 1 : this.open()[0]! - 1);
     } else if (step > 0) {

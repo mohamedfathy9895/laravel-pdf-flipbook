@@ -109,3 +109,10 @@ test('statistics in Arabic, in the dark and on a phone', async ({ page, browser 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await audit(page);
 });
+
+test('a browser that blocks the statistics can still read', async ({ page }) => {
+  const address = await publish(page, 'local', makePdf([{}, {}, {}]), `Blocked ${Math.random()}`);
+  await page.route('**/visit.js*', (route) => route.abort());
+  await page.goto(address);
+  await seesSpread(page, 'none 1');
+});

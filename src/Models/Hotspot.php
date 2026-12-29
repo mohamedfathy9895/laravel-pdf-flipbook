@@ -94,12 +94,13 @@ final class Hotspot extends Model
     /**
      * For the viewer: see docs/viewer.md.
      *
+     * @param  array<string, string>  $more  for the address of its file
      * @return array<string, mixed>|null null while there is nothing to play
      */
-    public function forViewer(): ?array
+    public function forViewer(array $more = []): ?array
     {
         return $this->video === null ? null : $this->only(['page', 'x', 'y', 'width', 'height', 'title'])
-            + ($this->provider === 'file' ? ['src' => route('flipbook.videos.file', $this->id)] : [$this->provider => $this->video]);
+            + ($this->provider === 'file' ? ['src' => route('flipbook.videos.file', ['video' => $this->id] + $more)] : [$this->provider => $this->video]);
     }
 
     /** Unless a copy for another PDF still plays it. */

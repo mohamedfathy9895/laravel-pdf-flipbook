@@ -111,6 +111,21 @@ return [
     ],
 
     /*
+    | Forms for readers, and where their answers are sent: see docs/leads.md.
+    | "destinations"     - classes like FlipbookKit\Leads\Destinations\Mail.
+    | "private_webhooks" - whether webhooks may lead into the network of this
+    |                      server. Publishers could then reach what is meant to
+    |                      be closed.
+    */
+    'leads' => [
+        'destinations' => [
+            FlipbookKit\Leads\Destinations\Mail::class,
+            FlipbookKit\Leads\Destinations\Webhook::class,
+        ],
+        'private_webhooks' => (bool) env('FLIPBOOK_PRIVATE_WEBHOOKS', false),
+    ],
+
+    /*
     | The addresses of the package. Only signed-in users who pass the gate
     | "publish-flipbooks" can upload. Until your site defines it, nobody can.
     | "prefix" is the page for publishers, and all that is behind it.

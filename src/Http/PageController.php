@@ -31,6 +31,7 @@ final class PageController
         private readonly UrlGenerator $urls,
         private readonly Repository $config,
         private readonly Counter $counter,
+        private readonly Passes $passes,
     ) {}
 
     public function read(Request $request, string $publication, ?string $article = null): Response|RedirectResponse
@@ -51,14 +52,21 @@ final class PageController
         if ($counted && Robots::is($request->userAgent())) {
             $this->counter->add($publication->id, 'filtered');
         }
-        $address = fn (string $name, array $more = []): string => $this->urls->route("flipbook.$name", ['version' => $version->id] + $more);
+        // The last page that can be seen before the form is sent: none, some, or null for all.
+        $last = $this->access->pages($request, $version);
+        $pass = $this->passes->forAddresses($request);
+        $form = $publication->leadForm;
+        $asks = $form?->active && $this->passes->lead($request, $publication) === null && ! $this->access->mayPublish($request, $publication);
+        $address = fn (string $name, array $more = []): string => $this->urls->route("flipbook.$name", ['version' => $version->id] + $more + $pass);
         $code = $request->query('quote');
         $quote = is_string($code) ? Quote::query()->where('publication_id', $publication->id)->where('code', $code)->first() : null;
         $place = $quote?->placeIn($version);
+        $wanted = $place['page'] ?? $article->first_page ?? 1;
+        [$quoted, $place] = [$place !== null, $last !== null && $wanted > $last ? null : $place];
         $readable = $version->pages()->where('quality', TextQuality::Good->value)->exists();
         $text = $version->text_source === null ? null : fn (string $name): string => str_replace('/0/', '/{page}/', $address($name, ['number' => 0]));
         $articles = $publication->articles()->get()->each->setRelation('publication', $publication);
-        $videos = $version->hotspots()->get()->map(static fn (Hotspot $hotspot): ?array => $hotspot->forViewer())->filter()->values()->all();
+        $videos = $version->hotspots()->get()->filter(static fn (Hotspot $hotspot): bool => $last === null || $hotspot->page <= $last)->map(static fn (Hotspot $hotspot): ?array => $hotspot->forViewer($pass))->filter()->values()->all();
         $reader = (array) $this->config->get('flipbook.reader');
 
         return $this->answer($publication, $this->views->make('flipbook::read', [
@@ -70,7 +78,8 @@ final class PageController
             'assets' => $this->assets,
             // For read() of the viewer: see docs/viewer.md.
             'options' => [
-                'source' => $address('source', []),
+                // Null when the form comes before everything.
+                'source' => $last === 0 ? null : $address('source'),
                 // Null when the server has no text: the browser then reads it from the PDF.
                 'text' => $text === null ? null : $text('text'),
                 // False when no page has text that can be trusted.
@@ -80,11 +89,11 @@ final class PageController
                 'quotes' => $text !== null && $readable && ($reader['share'] ?? true)
                     ? ['url' => $this->urls->route('flipbook.publications.show', $publication->id), 'version' => $version->id] : false,
                 'marks' => $place === null ? [] : array_map(static fn (array $mark): array => [$place['page'], ...$mark], $place['marks']),
-                'notice' => is_string($code) && $place === null ? __('flipbook::pages.quote_gone') : null,
+                'notice' => is_string($code) && ! $quoted ? __('flipbook::pages.quote_gone') : null,
                 'statistics' => $counted ? ['url' => $address('visits'), 'article' => $article?->id] : null,
                 'resume' => "flipbook:{$publication->id}",
                 'title' => $publication->title,
-                'page' => $place['page'] ?? $article->first_page ?? 1,
+                'page' => $wanted,
                 'direction' => $publication->direction,
                 'language' => str_replace('_', '-', app()->getLocale()),
                 'theme' => $reader['theme'] ?? 'auto',
@@ -93,14 +102,17 @@ final class PageController
                     'href' => $this->urls->to('/'),
                 ] + (($reader['logo'] ?? null) ? ['logo' => $this->urls->to($reader['logo'])] : []),
                 'print' => (bool) ($reader['print'] ?? true),
-                'download' => ($reader['download'] ?? true)
+                'download' => $last === null && ($reader['download'] ?? true)
                     ? $address('files', ['file' => 'document.pdf', 'download' => 1]) : false,
                 'share' => ($reader['share'] ?? true) ? [
                     'url' => $article?->url() ?? $publication->url(),
                     'text' => $article === null ? $publication->title : "{$article->title} - {$publication->title}",
                     'short' => ['url' => $this->urls->route('flipbook.publications.show', $publication->id), 'article' => $article?->id],
                 ] + (is_array($reader['networks'] ?? null) ? ['networks' => array_values($reader['networks'])] : []) : false,
-            ] + ($videos === [] ? [] : ['videos' => $videos]) + ($articles->isEmpty() ? [] : ['contents' => $this->contents($articles)]),
+            ] + ($asks ? ['form' => LeadController::describe($form, (int) $version->page_count) + [
+                'url' => $this->urls->route('flipbook.leads.create', $publication->id), 'article' => $article?->id, 'closed' => $last !== null, 'id' => $form->id,
+                'cover' => $version->cover_path === null ? null : $address('files', ['file' => 'cover.jpg']),
+            ]] : []) + ($videos === [] ? [] : ['videos' => $videos]) + ($articles->isEmpty() ? [] : ['contents' => $this->contents($articles)]),
         ]));
     }
 
@@ -182,7 +194,11 @@ final class PageController
     {
         $response = new Response($view);
 
-        return $publication->isPublic() ? $response
-            : $response->withHeaders(['X-Robots-Tag' => 'noindex', 'Cache-Control' => 'no-store, private']);
+        if (! $publication->isPublic()) {
+            $response->headers->set('X-Robots-Tag', 'noindex');
+        }
+
+        // With a form, each reader gets another page.
+        return $publication->isPublic() && ! $publication->leadForm?->active ? $response : $response->header('Cache-Control', 'no-store, private');
     }
 }

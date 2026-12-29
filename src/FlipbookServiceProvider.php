@@ -16,9 +16,12 @@ use FlipbookKit\Doctor\DeliveryCheck;
 use FlipbookKit\Doctor\Doctor;
 use FlipbookKit\Extraction\PopplerExtractor;
 use FlipbookKit\Http\Assets;
+use FlipbookKit\Leads\Deliveries;
+use FlipbookKit\Leads\PublicAddress;
 use FlipbookKit\Limits\PageCounter;
 use FlipbookKit\Limits\PdfInspector;
 use FlipbookKit\Processing\CoverRenderer;
+use FlipbookKit\Processing\FreePages;
 use FlipbookKit\Processing\Processor;
 use FlipbookKit\Processing\Steps;
 use FlipbookKit\Processing\TaskLog;
@@ -98,6 +101,13 @@ final class FlipbookServiceProvider extends ServiceProvider
             $this->app->bind($class, static fn ($app) => new $class($app->make('db')->connection()));
         }
         $this->app->bind(Recorder::class, static fn ($app) => new Recorder($app->make('db')->connection(), $app->make(Counter::class)));
+        $this->app->bind(FreePages::class, fn ($app) => new FreePages(
+            $app->make('filesystem'), $this->text('ghostscript.binary') === '' ? null : $app->make(GhostscriptCompressor::class), $app->make('log'),
+        ));
+        $this->app->bind(PublicAddress::class, static fn ($app) => new PublicAddress((bool) $app->make('config')->get('flipbook.leads.private_webhooks')));
+        $this->app->bind(Deliveries::class, static fn ($app) => new Deliveries(
+            array_map($app->make(...), array_values((array) $app->make('config')->get('flipbook.leads.destinations'))),
+        ));
         $this->app->bind(TaskLog::class, fn ($app) => new TaskLog($app->make('db')->connection()));
         $this->app->bind(Doctor::class, fn ($app) => new Doctor(
             $app->make('config'), $app->make('db')->connection(), $app->make('filesystem'), $app->make(TaskLog::class),
@@ -129,16 +139,14 @@ final class FlipbookServiceProvider extends ServiceProvider
     private function schedule(Schedule $schedule): void
     {
         $schedule->call(fn () => $this->app->make(Kernel::class)->call('flipbook:clean'))->name('flipbook:clean')->hourly();
-        $schedule->call(fn () => $this->app->make(Kernel::class)->call('flipbook:tend'))->name('flipbook:tend')->everyMinute();
-        if ($this->text('processing.mode') !== 'cron') {
-            return;
+        $commands = ['flipbook:tend' => TendCommand::class] + ($this->text('processing.mode') === 'cron' ? ['flipbook:process' => ProcessCommand::class] : []);
+        foreach ($commands as $name => $command) {
+            // In the background, so that the other tasks of the site need not wait.
+            // That takes proc_open; without it the command runs inside the scheduler.
+            function_exists('proc_open')
+                ? $schedule->command($command)->everyMinute()->runInBackground()
+                : $schedule->call(fn () => $this->app->make(Kernel::class)->call($name))->name($name)->everyMinute();
         }
-        // In the background, so that the other tasks of the site need not wait.
-        // That takes proc_open; without it the command runs inside the scheduler.
-        function_exists('proc_open')
-            ? $schedule->command(ProcessCommand::class)->everyMinute()->runInBackground()
-            : $schedule->call(fn () => $this->app->make(Kernel::class)->call('flipbook:process'))
-                ->name('flipbook:process')->everyMinute();
     }
 
     /** Lets flipbook:doctor tell whether a queue worker is running. */

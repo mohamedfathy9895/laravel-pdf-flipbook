@@ -84,6 +84,18 @@ final class Publication extends Model
         return $this->hasMany(Article::class)->orderBy('first_page')->orderBy('id');
     }
 
+    /** @return HasOne<LeadForm, $this> */
+    public function leadForm(): HasOne
+    {
+        return $this->hasOne(LeadForm::class);
+    }
+
+    /** @return HasMany<Lead, $this> */
+    public function leads(): HasMany
+    {
+        return $this->hasMany(Lead::class);
+    }
+
     /** @return BelongsTo<Version, $this> */
     public function currentVersion(): BelongsTo
     {

@@ -42,6 +42,8 @@ export interface Events {
   zoom: number;
   /** The connection was lost (true) or is back (false). */
   stall: boolean;
+  /** The reader wants to go to a page after the last one: this one. */
+  beyond: number;
   /** A page could not be drawn, or the PDF can no longer be read. */
   error: Error;
 }
@@ -118,6 +120,7 @@ export class Viewer {
       },
       turned: () => this.#turned(),
       zoomed: () => emit(listeners, 'zoom', this.zoom),
+      beyond: () => emit(listeners, 'beyond', this.pageCount + 1),
     };
     const focusable = root.hasAttribute('tabindex');
     root.classList.add('fbk');
@@ -175,6 +178,7 @@ export class Viewer {
   /** @param page from 1; numbers beyond the ends lead to the first or last page */
   goTo(page: number): void {
     this.#view.goTo(this.#indexOf(page));
+    if (page > this.pageCount) emit(this.#listeners, 'beyond', page);
   }
 
   /** Colours places on the pages, instead of those before. */

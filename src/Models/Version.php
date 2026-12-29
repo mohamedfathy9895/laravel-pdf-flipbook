@@ -37,6 +37,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $error_code
  * @property array<string, int|string>|null $error_details values for the message
  * @property string|null $error_log technical detail, for administrators only
+ * @property string|null $preview_path a PDF of the pages that can be read before a form is sent
+ * @property int|null $preview_pages how many it holds
+ * @property int|null $preview_bytes
+ * @property int|null $preview_tried how many were wanted when it was last tried, and how often
+ * @property int $preview_tries
  * @property int|null $online_at when readers first got it, in Unix seconds
  */
 final class Version extends Model
@@ -49,12 +54,13 @@ final class Version extends Model
 
     protected $hidden = ['claim', 'claimed_until', 'error_log'];
 
-    protected $attributes = ['status' => 'pending', 'step' => 'check', 'progress' => 0, 'attempts' => 0];
+    protected $attributes = ['status' => 'pending', 'step' => 'check', 'progress' => 0, 'attempts' => 0, 'preview_tries' => 0];
 
     protected $casts = [
         'number' => 'integer', 'status' => VersionStatus::class, 'original_bytes' => 'integer',
         'web_bytes' => 'integer', 'page_count' => 'integer', 'compression' => Outcome::class,
         'step' => Step::class, 'progress' => 'integer', 'attempts' => 'integer', 'claimed_until' => 'integer', 'online_at' => 'integer',
+        'preview_pages' => 'integer', 'preview_bytes' => 'integer', 'preview_tried' => 'integer', 'preview_tries' => 'integer',
         'error_details' => 'array',
     ];
 

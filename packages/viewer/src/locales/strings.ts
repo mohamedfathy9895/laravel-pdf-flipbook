@@ -76,6 +76,12 @@ export interface Strings extends LinkWords {
   smaller: string;
   resume: (page: number) => string;
   resumeGo: string;
+  /** Beside a form: goes on without it. */
+  skip: string;
+  formMissing: string;
+  formEmail: string;
+  formSending: string;
+  formFailed: string;
   /** Read out when other pages are seen. */
   nowPages: (pages: number[], count: number) => string;
   nowZoom: (percent: number) => string;

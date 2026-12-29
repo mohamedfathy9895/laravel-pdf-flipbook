@@ -30,6 +30,8 @@ or be given as `pdfjs`.
 
 All places are shares of the page, 0 to 1, from its top left corner.
 
+`ask()` shows a form in the place of the book: see [Asking readers](#asking-readers).
+
 `qrPicture(text)` gives a QR code as an SVG element, and `saveQr(text, name)`
 saves it as a PNG.
 
@@ -55,6 +57,7 @@ All of those under "Options", and:
 | `marks` | Places that are coloured from the beginning, `[{ page, x, y, width, height }]` |
 | `notice` | A message at the beginning |
 | `resume` | A name for the document. The browser then remembers the last page under it, and offers to go there |
+| `form` | Questions to the reader: see [Asking readers](#asking-readers) |
 | `onAction` | `(kind, name) => …` is told what the reader does: `search` with the words, `share` with the way, `quote`, `download`, `print` |
 | `print` | `false` leaves out printing |
 | `share` | `false` leaves out sharing, or `{ url, text, at, short, networks }`, all optional: the link; what is sent with it; a function that adds a page to it, `(url, page) => string`; a function that asks your server for a short link, `async (page) => string`, where `page` is `null` for the whole document; and which networks to offer, such as `["whatsapp", "email"]` |
@@ -88,8 +91,8 @@ told why and can try again. `reader.destroy()` leaves the element as it was.
 - `pick(onChoice)` lets the reader choose words until the function that it returns
   is called; `onChoice` gets `{ page, first, last, text, marks }`, or `null`
 - `on(event, listener)` returns a function that stops listening. Events: `pages`,
-  `view`, `zoom`, `stall` (the connection was lost: `true`, or is back: `false`)
-  and `error`
+  `view`, `zoom`, `stall` (the connection was lost: `true`, or is back: `false`),
+  `beyond` (the reader wants to go on after the last page, to this one) and `error`
 - `key(event)` does what a key stands for, for keys that are pressed on your own
   controls
 - `text(page)`, `lines(page)`, `ratio(page)` and `document`, the PDF as opened by PDF.js
@@ -97,6 +100,40 @@ told why and can try again. `reader.destroy()` leaves the element as it was.
 
 Pages are numbered as in the PDF. `open()` fails with an error whose `code` is
 `network`, `refused`, `missing`, `changed`, `damaged` or `protected`.
+
+## Asking readers
+
+```js
+read(root, {
+  pdf: '/first-pages.pdf',
+  form: {
+    when: 'page',          // or 'open': before the first page, or 'download'
+    page: 3,               // with 'page': after this one
+    required: true,        // false adds "Not now"
+    title: 'Read on',
+    text: 'Tell us who you are.',
+    button: 'Read on',
+    fields: [
+      { name: 'email', label: 'Email address', type: 'email', required: true, autocomplete: 'email' },
+      { name: 'news', label: 'Send me the newsletter', type: 'checkbox' },
+    ],
+    privacy: { label: 'How your data is used', href: '/privacy' },
+    send: async (values) => { /* { email: '…', news: false } */ },
+    onSkip: () => {},
+  },
+});
+```
+
+`type` is `text`, `email`, `tel` or `checkbox`. When `send` fails, the reader can try
+again; an error with `fields: { email: ['…'] }` is shown beside that question.
+
+**A form in the browser protects nothing: whoever has the PDF has all of it.** To keep
+pages to yourself, give out a PDF without them, as above, and open another one in
+`send`. When there is nothing to show before the form,
+`ask(root, { form, title, cover, language, theme })` shows it alone, beside a picture;
+the function that it returns takes it away. The [Laravel package](leads.md) does both.
+
+A hidden field `more_about_you` is sent only when a program filled it in.
 
 ## Reading
 

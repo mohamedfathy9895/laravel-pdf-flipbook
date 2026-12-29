@@ -39,15 +39,17 @@ final class Finder
      * Pages where the words stand together come first, then those that hold all
      * of them, each in the order of the pages.
      *
+     * @param  int|null  $last  the last page to look at; by default that of the PDF
      * @return array{total: int, results: list<array{page: int, snippet: list<array{string, bool}>, marks: list<array{float, float, float, float}>}>}
      */
-    public function find(Version $version, string $query): array
+    public function find(Version $version, string $query, ?int $last = null): array
     {
         $words = array_slice(PlainText::words($query), 0, self::WORDS);
         if ($words === []) {
             return ['total' => 0, 'results' => []];
         }
-        $pages = Page::query()->where('version_id', $version->id)->where('quality', TextQuality::Good->value);
+        $pages = Page::query()->where('version_id', $version->id)->where('quality', TextQuality::Good->value)
+            ->when($last !== null, static fn ($query) => $query->where('number', '<=', $last));
         foreach (array_unique($words) as $word) {
             // Only letters and digits are left in it, so nothing has to be escaped.
             $pages->where('search', 'like', '%'.$this->stem($word).'%');

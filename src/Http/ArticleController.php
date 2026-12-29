@@ -69,13 +69,14 @@ final class ArticleController
         $file = $request->file('image');
         if ($file === null) {
             $this->pictures->remove($article);
-            $article->forceFill(['image_disk' => null, 'image_path' => null, 'share_path' => null])->save();
+            $article->forceFill(['image_disk' => null, 'image_path' => null, 'share_path' => null, 'image_page' => null])->save();
 
             return new JsonResponse(self::describe($article));
         }
         abort_unless($file instanceof UploadedFile && $file->isValid(), 422);
         try {
             $this->pictures->forArticle($article, (string) $file->get());
+            $article->forceFill(['image_page' => $request->integer('page') ?: null])->save();
         } catch (InvalidArgumentException $e) {
             return new JsonResponse(['error' => 'invalid', 'message' => $e->getMessage()], 422);
         }
@@ -88,6 +89,7 @@ final class ArticleController
     {
         $article = Article::query()->find($article);
         abort_unless($article !== null && ($this->access->mayReadNow($request, $article->publication) || $this->access->mayPublish($request, $article->publication)), 404);
+        abort_if($article->pictureIsClosed() && ! $this->access->mayPublish($request, $article->publication), 404);
         $path = $file === 'share.jpg' ? $article->share_path : ($file === 'image.jpg' ? $article->image_path : null);
         abort_if($path === null, 404);
 
@@ -108,7 +110,7 @@ final class ArticleController
     public static function describe(Article $article): array
     {
         return $article->only(['id', 'slug', 'title', 'section', 'author', 'excerpt', 'first_page', 'last_page'])
-            + ['url' => $article->url(), 'image' => $article->pictureUrl()];
+            + ['url' => $article->url(), 'image' => $article->pictureUrl(closed: true)];
     }
 
     /** @return array<string, mixed> */

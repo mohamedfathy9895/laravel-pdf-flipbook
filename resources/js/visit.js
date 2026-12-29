@@ -21,6 +21,7 @@ export function visit({ url, article }) {
   let report;
   let began;
   let changed;
+  let timer;
 
   const begin = () => {
     // Known to nobody else, and gone with the page.
@@ -82,9 +83,15 @@ export function visit({ url, article }) {
         document.addEventListener(kind, awake, { passive: true, capture: true });
       }
       viewer.on('pages', awake);
-      setInterval(tick, SECOND);
+      timer = setInterval(tick, SECOND);
       document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') void send(); });
       window.addEventListener('pagehide', () => void send());
+    },
+    /** The book is closed, but the page stays. */
+    stop: () => {
+      clearInterval(timer);
+      void send();
+      stopped = true;
     },
   };
 }

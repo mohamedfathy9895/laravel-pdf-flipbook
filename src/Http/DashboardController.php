@@ -146,7 +146,7 @@ final class DashboardController
             return [
                 'title' => $about->title, 'author' => $article?->author, 'url' => rawurldecode($about->url()), 'short' => $short,
                 'text' => implode("\n", array_filter([$about->title, $article?->author, $article?->excerpt, $short])),
-                'picture' => $article?->pictureUrl('share.jpg') ?? $cover, 'file' => $about->slug,
+                'picture' => $article?->pictureUrl('share.jpg', closed: true) ?? $cover, 'file' => $about->slug,
             ];
         };
 

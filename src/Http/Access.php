@@ -21,7 +21,7 @@ final class Access
     /** The gate for readers of private publications. It gets the publication. */
     public const READ_PRIVATE = 'read-private-flipbooks';
 
-    public function __construct(private readonly Gate $gate, private readonly Passwords $passwords) {}
+    public function __construct(private readonly Gate $gate, private readonly Passwords $passwords, private readonly Passes $passes) {}
 
     public function mayPublish(Request $request, ?Publication $publication): bool
     {
@@ -68,6 +68,31 @@ final class Access
         }
 
         return $version;
+    }
+
+    /**
+     * The last page that this person may see before sending the form of the
+     * publication, or null for all of them. Everything that gives readers
+     * something of a page has to ask this.
+     */
+    public function pages(Request $request, Version $version): ?int
+    {
+        $publication = $version->publication;
+        $free = $publication->leadForm?->freePages();
+        if ($free === null || ($version->page_count !== null && $free >= $version->page_count)
+            || $this->passes->lead($request, $publication) !== null || $this->mayPublish($request, $publication)) {
+            return null;
+        }
+
+        // Without a PDF of these pages alone, they cannot be shown without the others.
+        return $free > 0 && $version->preview_path !== null && $version->preview_pages === $free ? $free : 0;
+    }
+
+    public function maySeePage(Request $request, Version $version, int $page): bool
+    {
+        $last = $this->pages($request, $version);
+
+        return $last === null || $page <= $last;
     }
 
     /** For the pages and requests of publishers. People who are not signed in are led to the page for that. */

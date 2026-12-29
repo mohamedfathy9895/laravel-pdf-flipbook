@@ -54,7 +54,7 @@ final class Preview
         $date = static fn (int $time): string => CarbonImmutable::createFromTimestampUTC($time)->toIso8601ZuluString();
         $publisher = ['@type' => 'Organization', 'name' => (string) (config('flipbook.reader.name') ?: config('app.name')), 'url' => url('/')];
         $issue = ['@type' => 'PublicationIssue', 'name' => $publication->title, 'url' => $publication->url()];
-        $common = array_filter(['image' => $image, 'datePublished' => $date((int) $publication->published_at), 'publisher' => $publisher]);
+        $common = array_filter(['isAccessibleForFree' => $publication->leadForm?->freePages() === null ? null : 'False', 'image' => $image, 'datePublished' => $date((int) $publication->published_at), 'publisher' => $publisher]);
         if ($article === null) {
             return ['@context' => 'https://schema.org'] + $issue + $common;
         }

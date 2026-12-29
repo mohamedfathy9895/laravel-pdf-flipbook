@@ -25,6 +25,5 @@ for (const kind of ['pointerleave', 'focusout']) document.addEventListener(kind,
 document.addEventListener('scroll', () => show(null), { passive: true });
 document.addEventListener('keydown', ({ key }) => { if (key === 'Escape') show(null); });
 
-for (const form of document.querySelectorAll('form[data-confirm]')) {
-  form.addEventListener('submit', (event) => { if (!confirm(form.dataset.confirm)) event.preventDefault(); });
-}
+const { confirmForms } = await import(`./forms.js${new URL(import.meta.url).search}`);
+confirmForms();

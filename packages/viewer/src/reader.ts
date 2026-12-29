@@ -1,4 +1,5 @@
-import { button, Drop, make, newId, relabel } from './dom.ts';
+import { button, Drop, follow, make, newId, relabel } from './dom.ts';
+import { FormDialog, type FormOptions } from './form.ts';
 import { localeFor } from './locales/index.ts';
 import type { Strings } from './locales/strings.ts';
 import { firstNumber } from './numbers.ts';
@@ -51,6 +52,8 @@ export interface ReaderOptions extends Omit<Options, 'signal' | 'words'> {
   notice?: string;
   /** A name for the document in this browser, under which it remembers the page. Without it nothing is remembered. */
   resume?: string;
+  /** Questions to the reader. */
+  form?: FormOptions;
   /** Told what the reader does, besides turning pages. */
   onAction?: OnAction;
 }
@@ -110,7 +113,7 @@ export class Reader {
     this.#shell = make('div', { class: 'fbk-reader', lang: name, dir: this.#strings.direction },
       make('div', { class: 'fbk-body' }, make('div', { class: 'fbk-place' }, this.#stage, this.#notice)), this.#text, this.#live);
     root.append(this.#shell);
-    this.#theme(options.theme ?? 'auto');
+    follow(this.#shell, options.theme ?? 'auto', this.#closed.signal);
     this.ready = new Promise((resolve) => { this.#opened = resolve; });
     void this.#open();
   }
@@ -141,13 +144,6 @@ export class Reader {
     } catch (error) {
       if (!signal.aborted) this.#fail(error, () => void this.#open());
     }
-  }
-
-  #theme(name: string): void {
-    const dark = matchMedia('(prefers-color-scheme: dark)');
-    const set = (): void => { this.#shell.dataset.theme = name === 'auto' ? (dark.matches ? 'dark' : 'light') : name; };
-    set();
-    if (name === 'auto') dark.addEventListener('change', set, { signal: this.#closed.signal });
   }
 
   /** Over the book, for things that the reader should know. */
@@ -219,6 +215,8 @@ export class Reader {
     fit.classList.add('fbk-fit');
     this.#notice.before(fit);
 
+    const form = options.form ? this.#ask(viewer, options.form) : null;
+
     const more = button(strings.more, () => undefined, 'more');
     const group = newId();
     const views = VIEWS.map((name) => {
@@ -258,7 +256,7 @@ export class Reader {
       shell.append(reading.element);
     }
     if (options.print !== false) menu.append(button(strings.print, () => { drop.set(false); printer.open(); }));
-    if (options.download !== false) menu.append(this.#download(() => { drop.set(false); did('download', ''); }));
+    if (options.download !== false) menu.append(this.#download(form, () => { drop.set(false); did('download', ''); }));
     document.addEventListener('pointerdown', (event) => {
       if (!event.composedPath().some((part) => part === menu || part === more)) drop.set(false);
     }, { signal });
@@ -279,7 +277,8 @@ export class Reader {
       const seen = viewer.pages;
       // Not "disabled", which would take the focus away from the button.
       previous.setAttribute('aria-disabled', String(seen[0] === 1));
-      next.setAttribute('aria-disabled', String(seen.at(-1) === viewer.pageCount));
+      // After the last page a form may still be waiting.
+      next.setAttribute('aria-disabled', String(seen.at(-1) === viewer.pageCount && !(form?.when === 'page' && !form.isDone)));
       sidebar.mark(seen);
       this.#read(viewer, false);
     };
@@ -295,6 +294,7 @@ export class Reader {
       }
     };
     viewer.on('pages', () => { pages(); this.#read(viewer, true); this.#remember(viewer); });
+    form?.element.addEventListener('close', pages);
     viewer.on('view', view);
     viewer.on('zoom', () => {
       zoom();
@@ -306,6 +306,7 @@ export class Reader {
     view();
     zoom();
     this.#begin(viewer);
+    if (form && !form.isDone && (form.when === 'open' || (form.when === 'page' && Math.max(options.page ?? 1, ...viewer.pages) > (options.form!.page ?? viewer.pageCount)))) form.open();
     // So that it is read out in the right language. Empty means not known.
     this.#text.lang = '';
     viewer.document.getMetadata().then(({ info }) => { this.#text.lang = String((info as { Language?: string | null }).Language ?? ''); }).catch(() => undefined);
@@ -345,21 +346,54 @@ export class Reader {
     return [brand.href ? make('a', { class: 'fbk-brand', href: brand.href }, inside) : make('span', { class: 'fbk-brand' }, inside)];
   }
 
-  #download(done: () => void): HTMLElement {
+  /** Asks when the time has come. */
+  #ask(viewer: Viewer, options: FormOptions): FormDialog {
+    const last = options.page ?? viewer.pageCount;
+    const dialog = new FormDialog(options, this.#strings, () => {
+      if (options.required && options.when === 'page' && viewer.pages.some((page) => page > last)) viewer.goTo(last);
+      this.#stage.focus({ preventScroll: true });
+    });
+    this.#shell.append(dialog.element);
+    if (options.when !== 'page') return dialog;
+    const ask = (): void => { if (!dialog.isDone) dialog.open(); };
+    viewer.on('beyond', ask);
+    viewer.on('pages', (pages) => { if (pages.some((page) => page > last)) ask(); });
+    // The site gives out no more than these pages, which nothing else tells.
+    if (viewer.pageCount <= last) {
+      const on = button(options.button, ask);
+      on.classList.add('fbk-fit', 'fbk-on');
+      const show = (): void => { on.hidden = dialog.isDone || !viewer.pages.includes(viewer.pageCount) || viewer.zoom > 1; };
+      viewer.on('pages', show);
+      viewer.on('zoom', show);
+      dialog.element.addEventListener('close', show);
+      show();
+      this.#notice.before(on);
+    }
+    return dialog;
+  }
+
+  #download(form: FormDialog | null, done: () => void): HTMLElement {
     const { download, pdf } = this.#options;
     const address = typeof download === 'string' ? download : typeof pdf === 'string' ? pdf : null;
     const link = (href: string): HTMLAnchorElement => make('a', { class: 'fbk-button', href, download: true }, this.#strings.download);
     if (address !== null) {
       const made = link(address);
-      made.addEventListener('click', done);
+      made.addEventListener('click', (event) => {
+        if (form?.when === 'download' && !form.isDone) {
+          event.preventDefault();
+          form.open(() => made.click());
+        } else done();
+      });
       return made;
     }
     const ask = pdf as Exclude<Options['pdf'], string>;
-    return button(this.#strings.download, () => {
+    const start = (): void => {
+      if (form?.when === 'download' && !form.isDone) return form.open(start);
       done();
       // Asked for only now, as the link may run out.
       ask().then(({ url }) => { Object.assign(link(url), { target: '_blank', rel: 'noopener' }).click(); }).catch((error: unknown) => this.#fail(error));
-    });
+    };
+    return button(this.#strings.download, start);
   }
 
   #fullScreen(): HTMLButtonElement {

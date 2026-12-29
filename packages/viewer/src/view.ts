@@ -13,6 +13,8 @@ export interface Desk {
   /** To be called whenever other leaves are seen. */
   turned(): void;
   zoomed(): void;
+  /** To be called when the reader wants to go on after the last leaf. */
+  beyond(): void;
 }
 
 /** One way of reading. Leaves are given by their place in reading order. */

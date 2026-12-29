@@ -181,7 +181,7 @@ pages; how well articles with unusual layouts, such as tables and captions, read
 Known limits: a search looks for the beginning of words, not for other forms of them
 (plurals, irregular verbs); a quote belongs to one page.
 
-## Milestone 4: Statistics, leads and gating (in progress)
+## Milestone 4: Statistics, leads and gating (complete)
 
 Tested statistics, on all four databases: reports that are repeated, late, wrong or
 too long; totals that are the same before and after a day is added up, after runs that
@@ -193,5 +193,18 @@ a real visit with a hidden tab and a search, up to the last report while the pag
 closes; the page for publishers with mouse and keyboard, in Arabic, dark and 320 pixels
 wide; axe without errors.
 
+Tested forms, on all four databases: every route that gives something of a publication
+(PDF, text, search, words, quotes, articles, pictures, videos), for readers who have
+sent the form and who have not; a test that fails when a check is taken out; passes that
+are forged, too old or of another publication; answers that are wrong or come from
+programs; deliveries that fail, are repeated or are no longer wanted; webhooks that lead
+into the network of the server; signatures; deleting a person. With Ghostscript: nothing
+of the closed pages is in the PDF with the first ones, not even in outlines, attachments
+or unused objects. In the three browsers: the form before the first page, after some and
+before the download, with keyboard and mouse and in every view; reading on without a
+reload, with local files, with S3, on a server without programs, and in a browser that
+keeps no cookies; Arabic, 320 pixels wide; axe without errors.
+
 **Untested:** publications with hundreds of thousands of visits a day; how many programs
-that pretend to be people are counted.
+that pretend to be people are counted; emails and webhooks to real services, as the tests
+answer in their place.
