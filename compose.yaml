@@ -29,7 +29,7 @@ services:
     tmpfs: [/var/lib/mysql]
     healthcheck: { test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"], interval: 3s, retries: 40 }
   pgsql:
-    image: postgres:17
+    image: postgres:19
     environment: { POSTGRES_DB: flipbook, POSTGRES_PASSWORD: flipbook }
     tmpfs: [/var/lib/postgresql/data]
     healthcheck: { test: ["CMD", "pg_isready", "-h127.0.0.1", "-Upostgres"], interval: 3s, retries: 40 }
