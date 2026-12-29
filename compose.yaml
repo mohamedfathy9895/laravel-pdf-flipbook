@@ -19,7 +19,7 @@ services:
 
   # Test databases. They live in memory and are empty after a restart.
   mysql:
-    image: mysql:8.4
+    image: mysql:26.10
     environment: { MYSQL_DATABASE: flipbook, MYSQL_ROOT_PASSWORD: flipbook }
     tmpfs: [/var/lib/mysql]
     healthcheck: { test: ["CMD", "mysqladmin", "ping", "-h127.0.0.1", "-pflipbook"], interval: 3s, retries: 40 }
