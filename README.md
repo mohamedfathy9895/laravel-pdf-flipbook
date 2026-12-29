@@ -4,6 +4,8 @@ Turn a PDF into a flipbook on your own server: a magazine, report or catalogue w
 turn, and whose articles can be searched, shared and measured. Left to right and right to
 left, in English and Arabic.
 
+**[Try it: two sample magazines](https://mohamedfathy9895.github.io/laravel-pdf-flipbook/)**
+
 ![A magazine opens, its pages turn, a word is searched, and an Arabic magazine turns the other way](docs/images/flipbook.gif)
 
 Two parts that also work alone:
@@ -88,8 +90,8 @@ shows. Without one, put the folder `resources/dist` on your site, which holds th
 </script>
 ```
 
-`sh docker/build-demo.sh` makes a folder `demo/site` with two sample magazines, for any web
-server.
+`sh docker/build-demo.sh` makes a folder `demo/site` with [two sample magazines](https://mohamedfathy9895.github.io/laravel-pdf-flipbook/),
+for any web server.
 
 ## Good to know before you choose it
 

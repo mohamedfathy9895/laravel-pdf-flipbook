@@ -4,6 +4,8 @@ Shows a PDF in a web page as a flipbook: as a book whose pages turn, page by pag
 Left to right and right to left. With search, quotes, printing, sharing, and everything that
 keyboards and screen readers need. No framework.
 
+**[Try it: two sample magazines](https://mohamedfathy9895.github.io/laravel-pdf-flipbook/)**
+
 ```
 npm install pdf-flipbook-viewer
 ```
