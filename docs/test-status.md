@@ -1,6 +1,6 @@
 # Test status
 
-## Milestone 0: Arabic text (complete)
+## Arabic text
 
 Run every PHP test in Docker, on all databases: `sh docker/test.sh`
 
@@ -11,7 +11,7 @@ files. Also run by hand on private real PDFs, which are not in this repository.
 **Untested:** PDFs exported by Microsoft Word itself; selecting text in a real
 browser.
 
-## Milestone 1: Core, processing and storage (complete)
+## Core, processing and storage
 
 Tested with real Ghostscript: compression, page count, cover, every reason for
 keeping the original (the rarer ones with a stand-in program), time limit and
@@ -102,7 +102,7 @@ around the area takes the focus; this is tested.
 Known limit: vertical text, as in some Japanese books, gets imprecise places when
 the browser reads it.
 
-## Milestone 2: Publications, articles and sharing (complete)
+## Publications, articles and sharing
 
 Tested who may read, on all four databases: each state, with and without a
 password, for guests, signed-in people, members and publishers, on every route
@@ -157,7 +157,7 @@ the list with thousands of publications of which a person may change
 only a few; the limit on guessing behind a real proxy, and with Redis or
 Memcached as the cache.
 
-## Milestone 3: Search and quotes (complete)
+## Search and quotes
 
 Tested the server, with the same cases on all four databases: capitals, accents, vowel
 marks, letters and digits that are written in several ways, joined prefixes, words
@@ -181,7 +181,7 @@ pages; how well articles with unusual layouts, such as tables and captions, read
 Known limits: a search looks for the beginning of words, not for other forms of them
 (plurals, irregular verbs); a quote belongs to one page.
 
-## Milestone 4: Statistics, leads and gating (complete)
+## Statistics, leads and gating
 
 Tested statistics, on all four databases: reports that are repeated, late, wrong or
 too long; totals that are the same before and after a day is added up, after runs that
@@ -209,7 +209,7 @@ keeps no cookies; Arabic, 320 pixels wide; axe without errors.
 that pretend to be people are counted; emails and webhooks to real services, as the tests
 answer in their place.
 
-## Milestone 5: Embedding (complete)
+## Embedding
 
 Tested the server, on all four databases: which websites are named to the browser, and
 values that would break that rule; choices that make no sense; oEmbed for every state, old
@@ -224,7 +224,7 @@ form, reading and a short link in a browser that keeps no cookies; axe without e
 **Untested:** real website builders and WordPress; private publications for people who are
 signed in, which depends on the cookies of the site.
 
-## Milestone 6: Documentation and first release (complete)
+## Documentation and first release
 
 Tested: that every link in the documentation leads to a file and a heading, and that every
 setting, event and address of the code is described, as part of the PHP tests. The files for
