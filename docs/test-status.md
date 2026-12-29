@@ -242,7 +242,7 @@ again with version 0.1.0 installed from Packagist.
 
 On GitHub: all tests, with PHP 8.2, 8.3 and 8.4.
 
-**Untested:** the previews that WhatsApp, Facebook and
+**Untested:** secret scanning on GitHub itself; the previews that WhatsApp, Facebook and
 others make of a real public address; real phones and tablets; screen readers used by a
 person; Inertia starter kits, for which only the answer of the server was tested; paid
 storage and CDNs, as all tests use a program that works like S3.
