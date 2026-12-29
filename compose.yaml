@@ -24,7 +24,7 @@ services:
     tmpfs: [/var/lib/mysql]
     healthcheck: { test: ["CMD", "mysqladmin", "ping", "-h127.0.0.1", "-pflipbook"], interval: 3s, retries: 40 }
   mariadb:
-    image: mariadb:11.4
+    image: mariadb:11.8
     environment: { MARIADB_DATABASE: flipbook, MARIADB_ROOT_PASSWORD: flipbook }
     tmpfs: [/var/lib/mysql]
     healthcheck: { test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"], interval: 3s, retries: 40 }
