@@ -13,13 +13,23 @@ export const test = base.extend<{ noErrors: void }>({
     const errors: string[] = [];
     const refused: string[] = [];
     page.on('pageerror', (error) => errors.push(String(error)));
+    // Firefox and WebKit call it an error when a page is left while it still loads a script.
+    // A script that is missing has an answer, and stays an error.
+    const left = new Set<string>();
+    const answered = new Set<string>();
+    page.on('requestfailed', (request) => {
+      if (request.resourceType() === 'script' && /NS_BINDING_ABORTED|cancelled/.test(request.failure()?.errorText ?? '')) left.add(request.url());
+    });
+    page.on('response', (response) => { if (response.status() >= 400) answered.add(response.url()); });
+    const wasLeft = (error: string): boolean => [...left].some((url) => !answered.has(url)
+      && (error.endsWith(`error loading dynamically imported module: ${url}`) || error.endsWith('Importing a module script failed.')));
     page.on('console', (message) => { if (/content.security.policy/i.test(message.text())) refused.push(message.text()); });
     // In WebKit, Playwright adds one style to the page for every screenshot.
     let own = 0;
     const screenshot = page.screenshot.bind(page);
     page.screenshot = (options) => { if (browserName === 'webkit') own++; return screenshot(options); };
     await use();
-    expect(errors).toEqual([]);
+    expect(errors.filter((error) => !wasLeft(error))).toEqual([]);
     expect(refused.length, refused[0]).toBeLessThanOrEqual(own);
   }, { auto: true }],
 });

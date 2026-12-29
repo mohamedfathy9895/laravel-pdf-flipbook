@@ -22,3 +22,7 @@ updates:
   - package-ecosystem: docker-compose
     directory: /
     schedule: { interval: monthly }
+    ignore:
+      # The README names the versions of the databases that are tested.
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
