@@ -55,6 +55,18 @@ final class DoctorTest extends ProcessingTestCase
         self::assertSame([], $this->app['filesystem']->disk('books')->allFiles(), 'the test file is removed');
     }
 
+    public function test_a_cache_in_sqlite_is_a_warning(): void
+    {
+        config([
+            'cache.default' => 'database', 'cache.stores.database' => ['driver' => 'database', 'connection' => 'small', 'table' => 'cache'],
+            'database.connections.small' => ['driver' => 'sqlite', 'database' => ':memory:'],
+        ]);
+        self::assertStringContainsString('CACHE_STORE=file', $this->assertFinding('Cache', Level::Warning, 'SQLite')->fix);
+
+        config(['database.connections.small.driver' => 'mysql']);
+        $this->assertFinding('Cache', Level::Ok, '');
+    }
+
     /** Runs on a normal PHP and on one that may not start programs. */
     #[Group('no-programs')]
     public function test_missing_programs_are_warnings_because_publishing_still_works(): void

@@ -51,6 +51,7 @@ final class Doctor
         }
         $tables = $this->tables();
         yield $tables;
+        yield $this->cache();
         if ($tables->level === Level::Ok) {
             yield $this->processing();
             yield $this->versions();
@@ -170,6 +171,18 @@ final class Doctor
         return $missing === []
             ? new Finding('Database', Level::Ok, 'All tables exist.')
             : new Finding('Database', Level::Error, 'Tables are missing: '.implode(', ', $missing).'.', 'Run: php artisan migrate');
+    }
+
+    /** SQLite lets one write at a time, and the cache of Laravel fails instead of waiting for its turn. */
+    private function cache(): Finding
+    {
+        $store = 'cache.stores.'.$this->config->get('cache.default');
+        $connection = $this->config->get("$store.connection") ?? $this->config->get('database.default');
+        if ($this->config->get("$store.driver") === 'database' && $this->config->get("database.connections.$connection.driver") === 'sqlite') {
+            return new Finding('Cache', Level::Warning, 'It is kept in SQLite. With several readers at once some requests fail, and statistics miss visits.', 'Set CACHE_STORE=file in .env.');
+        }
+
+        return new Finding('Cache', Level::Ok, 'It can take several readers at once.');
     }
 
     private function processing(): Finding

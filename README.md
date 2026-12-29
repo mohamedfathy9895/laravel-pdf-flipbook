@@ -64,6 +64,9 @@ Let Laravel's scheduler run, if it does not yet: one line in cron on a server, o
 * * * * * cd /path/to/site && php artisan schedule:run >> /dev/null 2>&1
 ```
 
+With SQLite, also set `CACHE_STORE=file` in `.env`: a new Laravel site keeps its cache in the
+database, and SQLite then refuses some requests when several people read at once.
+
 Then sign in, open `/flipbook/new` and choose a PDF.
 
 `php artisan flipbook:doctor` tells what your server has, what is missing, and how to add

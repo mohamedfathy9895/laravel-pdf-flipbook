@@ -42,8 +42,10 @@ final class Recorder
             return false;
         }
         $fresh = $this->database->transaction(function () use ($visit, $version, $report, $person, $now): array {
-            // Reports of one visit wait for each other here.
-            $visit = Visit::query()->whereKey($visit->id)->lockForUpdate()->firstOrFail();
+            // Reports of one visit wait for each other here. It writes before it reads, because SQLite
+            // lets others finish only then, and otherwise fails with "database is locked".
+            Visit::query()->whereKey($visit->id)->update(['last_page' => $report['last']]);
+            $visit = Visit::query()->whereKey($visit->id)->firstOrFail();
             // Nobody reads for longer than time has passed. The first report comes a little after the beginning.
             $most = $now - $visit->started_at + 30;
             $known = $visit->pages()->pluck('seconds', 'page')->all();
