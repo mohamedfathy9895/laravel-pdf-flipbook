@@ -42,11 +42,13 @@ const given = (page) => JSON.parse(page.querySelector('[data-flipbook]').dataset
  * @param wanted the page to go on with after the form
  */
 function start(root, all, pass = null, wanted = null) {
-  const { source, text, search, words, reading, quotes, marks, share, statistics, form, page: first, ...options } = all;
+  const { source, text, search, words, reading, quotes, marks, share, statistics, form, page: first, embed, ...options } = all;
   const headers = pass ? { 'X-Flipbook-Pass': pass } : {};
   const asked = new URLSearchParams(location.search);
   const page = wanted ?? (Number(asked.get('page')) || first);
   let close = () => undefined;
+  const tell = embed?.origin && window.parent !== window
+    ? (type, detail) => window.parent.postMessage({ type: `flipbook:${type}`, ...detail }, embed.origin) : () => undefined;
 
   const questions = form && {
     ...form,
@@ -58,6 +60,7 @@ function start(root, all, pass = null, wanted = null) {
       });
       const told = await answer.json().catch(() => ({}));
       if (!answer.ok) throw Object.assign(new Error(`The server answered with ${answer.status}.`), { fields: told.errors });
+      tell('form');
       if (!form.closed) return;
       // The same page once more, now with everything.
       const whole = await fetch(location.href, { headers: { 'X-Flipbook-Pass': told.pass } });
@@ -80,7 +83,7 @@ function start(root, all, pass = null, wanted = null) {
   const skipped = form && !form.required && Date.now() - Number(remember(`flipbook:form:${form.id}`)) < DAYS * 86_400_000;
   const visit = statistics && startVisit?.(statistics);
   reader = read(root, {
-    ...options, onAction: visit?.did, page, pdf: fromServer(source), form: skipped ? undefined : questions ?? undefined,
+    ...options, onAction: (kind, name) => { visit?.did(kind, name); tell('action', { kind }); }, page, pdf: fromServer(source), form: skipped ? undefined : questions ?? undefined,
     share: share && { ...share, short: (number) => shorten(share.short, number, headers) },
     marks: asked.has('page') ? [] : marks.map(([number, x, y, width, height]) => ({ page: number, x, y, width, height })),
     // Links that lead to a page mean that page.
@@ -99,20 +102,41 @@ function start(root, all, pass = null, wanted = null) {
     } }),
   });
   close = () => {
+    current = null;
     visit?.stop();
     return reader.destroy();
   };
   reader.ready.then((book) => {
     visit?.follow(book);
+    tell('ready', { pageCount: book.pageCount, pages: book.pages });
+    current = book;
     book.on('beyond', (number) => { beyond = number; });
     book.on('pages', ([seen]) => {
       beyond = null;
+      tell('pages', { pages: book.pages });
       // So that a reload, or a copied address, opens the same page.
       const address = new URL(location.href);
       address.searchParams.delete('quote');
       if (seen === first) address.searchParams.delete('page'); else address.searchParams.set('page', seen);
       history.replaceState(history.state, '', address);
     });
+  });
+}
+
+/** The open book, for the page around it. */
+let current = null;
+
+/** What the page around this one asks for: see embed.js. */
+function listen(origin) {
+  window.addEventListener('message', ({ source, origin: from, data }) => {
+    if (source !== window.parent || from !== origin || !current) return;
+    if (data?.type === 'flipbook:next') current.next();
+    if (data?.type === 'flipbook:previous') current.previous();
+    if (data?.type === 'flipbook:goTo' && Number.isInteger(data.page)) current.goTo(data.page);
+  });
+  // Pressed when nothing in here is open that it could close.
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !event.defaultPrevented && !document.fullscreenElement && !document.querySelector('dialog[open]')) window.parent.postMessage({ type: 'flipbook:escape' }, origin);
   });
 }
 
@@ -127,5 +151,6 @@ const startVisit = await import(`./visit.js${new URL(import.meta.url).search}`).
 for (const root of document.querySelectorAll('[data-flipbook]')) {
   const options = given(document);
   root.replaceChildren();
+  if (options.embed?.origin) listen(options.embed.origin);
   start(root, options);
 }

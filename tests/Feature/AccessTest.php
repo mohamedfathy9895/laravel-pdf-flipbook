@@ -86,6 +86,9 @@ final class AccessTest extends ProcessingTestCase
                     && str_contains((string) $page->getContent(), 'rel="canonical"'), "$who: search engines");
                 self::assertSame($public ? 2 : 0, substr_count($this->get('/read/sitemap.xml')->assertOk()->streamedContent(), '<loc>'));
                 self::assertSame($public, str_contains((string) $page->getContent(), 'og:'), "$who: preview");
+                self::assertSame($public ? 200 : 404, $this->get('/read/oembed.json?url='.urlencode($read))->getStatusCode(), "$who: oembed");
+                self::assertSame($may ? 302 : 404, $this->get("/read/{$version->publication->slug}/cover.jpg")->getStatusCode(), "$who: cover");
+                self::assertSame($page->getStatusCode(), $this->get("$read?embed=1")->getStatusCode(), "$who: embedded");
                 if ($may || $asked) {
                     self::assertSame($public ? null : 'noindex', $page->headers->get('X-Robots-Tag'));
                     // Even when it is public, as it has a form here.
@@ -104,7 +107,7 @@ final class AccessTest extends ProcessingTestCase
             'publications.show', 'publications.update', 'publications.destroy', 'publications.articles', 'publications.share', 'publications.videos', 'publications.statistics', 'statistics.export', 'statistics.forget', 'publications.leads', 'leads.form', 'leads.export', 'leads.retry', 'leads.destroy', 'videos.store', 'videos.update', 'videos.destroy',
             'articles.index', 'articles.store', 'articles.update', 'articles.destroy', 'articles.picture'];
         // Those of filesOf(), the page itself, and "check", which needs a signature.
-        $readers = ['source', 'text', 'words', 'reading', 'search', 'quotes.create', 'files', 'read', 'unlock', 'article', 'article.unlock', 'sitemap', 'articles.file', 'videos.file', 'links.create', 'leads.create', 'visits', 'short', 'check'];
+        $readers = ['source', 'text', 'words', 'reading', 'search', 'quotes.create', 'files', 'read', 'unlock', 'article', 'article.unlock', 'sitemap', 'oembed', 'cover', 'articles.file', 'videos.file', 'links.create', 'leads.create', 'visits', 'short', 'check'];
         $names = collect(Route::getRoutes()->getRoutes())->map(static fn ($route): string => (string) $route->getName())
             ->filter(static fn (string $name): bool => str_starts_with($name, 'flipbook.'))
             ->map(static fn (string $name): string => substr($name, 9))->sort()->values()->all();

@@ -1,5 +1,8 @@
 {{-- What other sites show when somebody shares the link. They run no scripts. --}}
 <link rel="canonical" href="{{ $preview->url }}">
+@if ($preview->oembed !== null)
+    <link rel="alternate" type="application/json+oembed" href="{{ $preview->oembed }}" title="{{ $preview->title }}">
+@endif
 @if ($preview->description !== null)
     <meta name="description" content="{{ $preview->description }}">
     <meta property="og:description" content="{{ $preview->description }}">

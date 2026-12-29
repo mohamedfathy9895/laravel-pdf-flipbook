@@ -259,3 +259,14 @@ test('works under a strict content policy', async ({ page, site }) => {
   await seesPages(page, [4, 5]);
   expect(blocked).toEqual([]);
 });
+
+test('parts that are left out, and a name that leads out of a frame', async ({ page, site }) => {
+  await openReader(page, site, book, { sidebar: false, brand: { name: 'The Paper', href: '/home', newWindow: true } });
+  await expect(named(page, 'Pages and contents')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'The Paper (opens in a new window)' })).toHaveAttribute('target', '_blank');
+  await openReader(page, site, book, { bar: false, brand: null });
+  await expect(named(page, 'Next page')).toHaveCount(0);
+  await page.locator('.fbk-stand').press('ArrowRight');
+  await expect.poll(() => page.evaluate(() => window.viewer.pages)).toEqual([2, 3]);
+  await audit(page);
+});

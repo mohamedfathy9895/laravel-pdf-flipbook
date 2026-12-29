@@ -33,8 +33,9 @@ final class LeadController
     public function __construct(private readonly Access $access, private readonly Validator $validator) {}
 
     /** For readers. */
-    public function create(Request $request, Passes $passes, Deliveries $deliveries, int $publication): JsonResponse
+    public function create(Request $request, Passes $passes, Deliveries $deliveries, Embedding $embedding, int $publication): JsonResponse
     {
+        $embedding->speak($request);
         $publication = Publication::query()->find($publication);
         abort_unless($publication !== null && $this->access->mayReadNow($request, $publication), 404);
         $form = $publication->leadForm;

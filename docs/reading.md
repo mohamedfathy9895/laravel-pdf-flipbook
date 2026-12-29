@@ -59,6 +59,11 @@ See [search.md](search.md). The browser of a reader also remembers the last page
 each publication, in its own storage, and offers to go there next time. Nothing
 about this is sent to the server.
 
+## On other websites
+
+See [embedding.md](embedding.md). `FLIPBOOK_EMBED_DOMAINS` says which websites may show
+publications; by default all may.
+
 ## Changing the page
 
 ```

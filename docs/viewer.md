@@ -47,7 +47,9 @@ All of those under "Options", and:
 | `language` | Of the buttons and messages: `"en"` or `"ar"`. By default the `lang` of the site |
 | `strings` | Replaces some of the texts: see `src/locales/en.ts` |
 | `theme` | `"auto"` (default) follows the device, `"light"`, `"dark"`, or your own |
-| `brand` | `{ name, logo, href }`: your name, or an image in its place, at the beginning of the bar |
+| `brand` | `{ name, logo, href, newWindow }`: your name, or an image in its place, at the beginning of the bar |
+| `bar` | `false` leaves out the bar with the controls. The mouse, fingers and keys still work |
+| `sidebar` | `false` leaves out the contents and the small pictures of the pages |
 | `contents` | A table of contents, `[{ title, page, items }]`. By default the one in the PDF |
 | `text` | A function that gives the text of a page to screen readers. By default it is read from the PDF |
 | `search` | `false` leaves out searching. By default it looks through the text in the PDF. Or a function for a server that knows the text, `async (query, signal) => ({ total, results: [{ page, snippet: [[text, found]], marks: [[x, y, width, height]] }] })` |

@@ -25,9 +25,11 @@ final class Preview
         public readonly bool $article,
         /** @var array<string, mixed> for search engines: https://schema.org */
         public readonly array $data,
+        /** Where programs learn how to embed it. */
+        public readonly ?string $oembed,
     ) {}
 
-    public static function of(Version $version, ?Article $article, ?Quote $quote = null): self
+    public static function of(Version $version, ?Article $article, ?Quote $quote = null, bool $embeds = false): self
     {
         $publication = $version->publication;
         $own = $article?->pictureUrl('share.jpg');
@@ -45,6 +47,7 @@ final class Preview
             $article?->author,
             $article !== null,
             self::data($publication, $article, $image),
+            $embeds ? route('flipbook.oembed', ['url' => $article?->url() ?? $publication->url()]) : null,
         );
     }
 

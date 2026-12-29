@@ -16,6 +16,7 @@ use FlipbookKit\Doctor\DeliveryCheck;
 use FlipbookKit\Doctor\Doctor;
 use FlipbookKit\Extraction\PopplerExtractor;
 use FlipbookKit\Http\Assets;
+use FlipbookKit\Http\Embedding;
 use FlipbookKit\Leads\Deliveries;
 use FlipbookKit\Leads\PublicAddress;
 use FlipbookKit\Limits\PageCounter;
@@ -97,6 +98,11 @@ final class FlipbookServiceProvider extends ServiceProvider
             $this->number('limits.max_video_megabytes') * self::MEGABYTE,
         ));
         $this->app->bind(Assets::class, fn ($app) => new Assets($app->make('url'), $app->publicPath()));
+        $this->app->bind(Embedding::class, static function ($app): Embedding {
+            $domains = $app->make('config')->get('flipbook.embedding.domains') ?? [];
+
+            return new Embedding($app, $app->make('translator'), array_values(array_filter(array_map(trim(...), is_array($domains) ? $domains : explode(',', (string) $domains)))));
+        });
         foreach ([Counter::class, Totals::class] as $class) {
             $this->app->bind($class, static fn ($app) => new $class($app->make('db')->connection()));
         }

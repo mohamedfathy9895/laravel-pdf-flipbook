@@ -11,6 +11,10 @@
 <body class="asking">
 <main>
     <h1 dir="auto">{{ $publication->title }}</h1>
+    @if ($link !== null)
+        <p>{{ __('flipbook::pages.password.about') }}</p>
+        <p><a href="{{ $link }}" target="_blank" rel="noopener">{{ __('flipbook::pages.password.outside') }}</a></p>
+    @else
     {{-- Without an address, so that it goes to this page, with the page number that may be in it. --}}
     <form method="post">
         @csrf
@@ -25,6 +29,7 @@
         @endif
         <button type="submit">{{ __('flipbook::pages.password.send') }}</button>
     </form>
+    @endif
 </main>
 </body>
 </html>

@@ -7,6 +7,8 @@ use FlipbookKit\Http\DashboardController;
 use FlipbookKit\Http\FileController;
 use FlipbookKit\Http\HotspotController;
 use FlipbookKit\Http\LeadController;
+use FlipbookKit\Http\NotFramed;
+use FlipbookKit\Http\OembedController;
 use FlipbookKit\Http\PageController;
 use FlipbookKit\Http\PublicationController;
 use FlipbookKit\Http\ShortLinkController;
@@ -19,7 +21,7 @@ use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware((array) config('flipbook.routes.middleware'))
+Route::middleware([...(array) config('flipbook.routes.middleware'), NotFramed::class])
     ->prefix((string) config('flipbook.routes.prefix'))
     ->name('flipbook.')
     ->where(['publication' => '[0-9]{1,18}', 'version' => '[0-9]{1,18}', 'article' => '[0-9]{1,18}', 'video' => '[0-9]{1,18}', 'lead' => '[0-9]{1,18}', 'number' => '[0-9]{1,9}', 'token' => '[0-9a-f]{40}'])
@@ -80,13 +82,13 @@ Route::middleware((array) config('flipbook.routes.middleware'))
         Route::get('versions/{version}/files/{file}', [FileController::class, 'file'])->name('files');
         Route::get('videos/{video}/file', [HotspotController::class, 'file'])->name('videos.file');
         Route::get('articles/{article}/{file}', [ArticleController::class, 'file'])->name('articles.file');
-        Route::post('publications/{publication}/links', [ShortLinkController::class, 'create'])->middleware('throttle:60,1,flipbook-links')->name('links.create');
-        Route::post('publications/{publication}/quotes', [TextController::class, 'quote'])->middleware('throttle:60,1,flipbook-quotes')->name('quotes.create');
-        Route::post('publications/{publication}/leads', [LeadController::class, 'create'])->middleware('throttle:10,1,flipbook-leads')
-            ->withoutMiddleware([PreventRequestForgery::class, VerifyCsrfToken::class])->name('leads.create');
-        // Changes nothing for anybody who is signed in, and embedded readers have no session that could prove it.
-        Route::post('versions/{version}/visits', [StatisticsController::class, 'report'])->middleware('throttle:120,1,flipbook-visits')
-            ->withoutMiddleware([PreventRequestForgery::class, VerifyCsrfToken::class])->name('visits');
+        // These four change nothing for anybody who is signed in, and embedded readers have no session that could prove it.
+        Route::withoutMiddleware([PreventRequestForgery::class, VerifyCsrfToken::class])->group(function (): void {
+            Route::post('publications/{publication}/links', [ShortLinkController::class, 'create'])->middleware('throttle:60,1,flipbook-links')->name('links.create');
+            Route::post('publications/{publication}/quotes', [TextController::class, 'quote'])->middleware('throttle:60,1,flipbook-quotes')->name('quotes.create');
+            Route::post('publications/{publication}/leads', [LeadController::class, 'create'])->middleware('throttle:10,1,flipbook-leads')->name('leads.create');
+            Route::post('versions/{version}/visits', [StatisticsController::class, 'report'])->middleware('throttle:120,1,flipbook-visits')->name('visits');
+        });
         Route::get('check', [FileController::class, 'check'])->name('check');
     });
 
@@ -95,7 +97,10 @@ Route::middleware((array) config('flipbook.routes.middleware'))
     ->prefix((string) config('flipbook.routes.reader', 'read'))
     ->name('flipbook.')
     ->group(function (): void {
+        // No name of a publication has a dot.
         Route::get('sitemap.xml', SitemapController::class)->name('sitemap');
+        Route::get('{publication}/cover.jpg', [PageController::class, 'cover'])->name('cover');
+        Route::get('oembed.json', OembedController::class)->name('oembed');
         Route::get('{publication}', [PageController::class, 'read'])->name('read');
         Route::post('{publication}', [PageController::class, 'unlock'])->name('unlock');
         Route::get('{publication}/{article}', [PageController::class, 'read'])->name('article');

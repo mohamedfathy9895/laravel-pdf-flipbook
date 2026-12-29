@@ -8,6 +8,7 @@ return [
     'open_pdf' => 'Download the PDF',
     'password' => [
         'about' => 'This publication is protected by a password.',
+        'outside' => 'Open it in a new window',
         'label' => 'Password',
         'send' => 'Open',
         'wrong' => 'This password is not right. Please try again.',
@@ -165,6 +166,14 @@ return [
         'mail' => 'Send it by email',
         'picture' => 'Save the picture',
         'qr' => 'Save the QR code',
+        'embed' => 'Show it on a website',
+        'embed_about' => 'Paste one of these into the page of the website.',
+        'embed_none' => 'Your site does not let other sites show publications. See "embedding" in config/flipbook.php.',
+        'embeds' => [
+            'frame' => 'In the page. Needs no script',
+            'link' => 'A link that opens it over the page',
+            'cover' => 'The cover, which opens it over the page',
+        ],
     ],
     // Shown by resources/js/share.js.
     'sharing_words' => [

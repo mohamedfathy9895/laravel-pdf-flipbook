@@ -27,7 +27,7 @@ export interface ReaderOptions extends Omit<Options, 'signal' | 'words'> {
   /** "auto" (default) follows the device; "light", "dark", or a theme of your own. */
   theme?: string;
   /** Shown at the beginning of the bar. */
-  brand?: { name: string; logo?: string; href?: string };
+  brand?: { name: string; logo?: string; href?: string; newWindow?: boolean } | null;
   /** Table of contents. By default the one in the PDF. */
   contents?: Contents[];
   /** The text of a page, for screen readers. By default the one in the PDF. */
@@ -38,6 +38,10 @@ export interface ReaderOptions extends Omit<Options, 'signal' | 'words'> {
   download?: boolean | string;
   /** Whether readers are offered a link to share, and which. */
   share?: boolean | ShareOptions;
+  /** False leaves out the bar with the controls. Turning pages, zooming and the keys still work. */
+  bar?: boolean;
+  /** False leaves out the contents and the small pictures of the pages. */
+  sidebar?: boolean;
   /** Whether readers can search, or a function that does it. By default it looks through the text in the PDF. */
   search?: boolean | Search;
   /** Whether readers can choose words to copy, or a function that gives the lines of a page. By default those in the PDF. */
@@ -265,9 +269,9 @@ export class Reader {
     });
 
     const bar = make('div', { class: 'fbk-bar', role: 'group', 'aria-label': strings.controls },
-      make('div', { class: 'fbk-side' }, opener, ...(search ? [finder] : []), ...this.#brand()), pager,
+      make('div', { class: 'fbk-side' }, ...(options.sidebar === false ? [] : [opener]), ...(search ? [finder] : []), ...this.#brand()), pager,
       make('div', { class: 'fbk-side fbk-end' }, make('div', { class: 'fbk-zooms' }, ...zooms[0]), ...(sharer ? [sharer] : []), this.#fullScreen(), more, menu));
-    shell.prepend(bar);
+    if (options.bar !== false) shell.prepend(bar);
     shell.querySelector('.fbk-body')!.prepend(sidebar.element, ...(search ? [search.element] : []));
     shell.append(printer.element, ...(share ? [share.element] : []));
     this.#controls = { bar, sidebar, search, printer, share };
@@ -343,7 +347,7 @@ export class Reader {
     const { brand } = this.#options;
     if (!brand) return [];
     const inside = brand.logo ? make('img', { src: brand.logo, alt: brand.name }) : brand.name;
-    return [brand.href ? make('a', { class: 'fbk-brand', href: brand.href }, inside) : make('span', { class: 'fbk-brand' }, inside)];
+    return [brand.href ? make('a', { class: 'fbk-brand', href: brand.href, ...(brand.newWindow && { target: '_blank', rel: 'noopener', 'aria-label': `${brand.name} (${this.#strings.newWindow})` }) }, inside) : make('span', { class: 'fbk-brand' }, inside)];
   }
 
   /** Asks when the time has come. */

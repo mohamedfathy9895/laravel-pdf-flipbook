@@ -46,6 +46,21 @@
                     @endif
                     <button type="button" class="plain" data-qr="{{ $kit['short'] }}" data-name="{{ $kit['file'] }}" aria-label="{{ __('flipbook::pages.sharing.qr') }}: {{ $kit['title'] }}" hidden>{{ __('flipbook::pages.sharing.qr') }}</button>
                 </div>
+                <details>
+                    <summary>{{ __('flipbook::pages.sharing.embed') }}</summary>
+                    @if ($embeds)
+                        <p>{{ __('flipbook::pages.sharing.embed_about') }}</p>
+                        @foreach ($kit['embeds'] as $name => $code)
+                            <div class="field">
+                                <label for="{{ $name }}-{{ $i }}">{{ __("flipbook::pages.sharing.embeds.$name") }}</label>
+                                <textarea id="{{ $name }}-{{ $i }}" class="code" rows="5" dir="ltr" readonly>{{ $code }}</textarea>
+                                <button type="button" data-copy="{{ $name }}-{{ $i }}" aria-label="{{ __('flipbook::pages.sharing.copy') }}: {{ __("flipbook::pages.sharing.embeds.$name") }}, {{ $kit['title'] }}" hidden>{{ __('flipbook::pages.sharing.copy') }}</button>
+                            </div>
+                        @endforeach
+                    @else
+                        <p>{{ __('flipbook::pages.sharing.embed_none') }}</p>
+                    @endif
+                </details>
                 <div class="qr" data-code="{{ $kit['short'] }}"></div>
             </li>
         @endforeach

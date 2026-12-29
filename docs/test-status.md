@@ -208,3 +208,18 @@ keeps no cookies; Arabic, 320 pixels wide; axe without errors.
 **Untested:** publications with hundreds of thousands of visits a day; how many programs
 that pretend to be people are counted; emails and webhooks to real services, as the tests
 answer in their place.
+
+## Milestone 5: Embedding (complete)
+
+Tested the server, on all four databases: which websites are named to the browser, and
+values that would break that rule; choices that make no sense; oEmbed for every state, old
+addresses, short links and sizes; that publishers' pages are never framed.
+
+Tested in Chromium, Firefox and WebKit, from websites with another address and a strict
+content policy: in the page, as a popup and with the cover, with the codes that
+publishers copy; messages in both directions, and none from elsewhere; the keyboard into
+the popup and back; websites that are named and one that is not; English and Arabic; a
+form, reading and a short link in a browser that keeps no cookies; axe without errors.
+
+**Untested:** real website builders and WordPress; private publications for people who are
+signed in, which depends on the cookies of the site.

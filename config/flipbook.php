@@ -98,6 +98,16 @@ return [
     ],
 
     /*
+    | Showing publications inside other sites: see docs/embedding.md.
+    | "domains" - which sites may do that: "*" for all, or "example.com" and
+    |             "*.example.org", separated by commas. Empty means none but
+    |             your own.
+    */
+    'embedding' => [
+        'domains' => env('FLIPBOOK_EMBED_DOMAINS', '*'),
+    ],
+
+    /*
     | What is read, for how long, and from where: see docs/statistics.md.
     | "keep_days"      - after so many days single visits are removed. Totals of
     |                    each day stay.

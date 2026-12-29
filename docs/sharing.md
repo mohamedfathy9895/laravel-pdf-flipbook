@@ -25,6 +25,8 @@ link, the address, a text with title, author and link that can be changed and th
 copied or sent by email, the picture, and the QR code as a PNG for print and
 slides.
 
+To show a publication on another website, see [embedding.md](embedding.md).
+
 ## Short links
 
 `/s/k7m2xqp` leads to a publication, an article or a page of it. What it leads to

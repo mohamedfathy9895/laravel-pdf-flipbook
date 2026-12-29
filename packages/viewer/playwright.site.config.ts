@@ -9,5 +9,12 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   reporter: 'list',
   use: { viewport: { width: 1200, height: 700 } },
-  projects: (['chromium', 'firefox', 'webkit'] as const).map((name) => ({ name, use: { browserName: name } })),
+  projects: (['chromium', 'firefox', 'webkit'] as const).map((name) => ({
+    name,
+    use: {
+      browserName: name,
+      // The websites in embed.spec.ts seem to be on the internet, and our sites in a private network.
+      ...(name === 'chromium' && { launchOptions: { args: ['--disable-features=LocalNetworkAccessChecks,LocalNetworkAccessForSubframeNavigations'] } }),
+    },
+  })),
 });

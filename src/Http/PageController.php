@@ -32,14 +32,20 @@ final class PageController
         private readonly Repository $config,
         private readonly Counter $counter,
         private readonly Passes $passes,
+        private readonly Embedding $embedding,
     ) {}
 
     public function read(Request $request, string $publication, ?string $article = null): Response|RedirectResponse
     {
         [$given, $version] = [$publication, $this->online($publication)];
         $publication = $version->publication;
+        $embedded = $this->embedding->isAsked($request);
+        if ($embedded) {
+            $this->embedding->speak($request);
+        }
         if ($this->access->needsPassword($request, $version)) {
-            return $this->askPassword($publication);
+            // Browsers keep no session for a page inside another site.
+            return $this->askPassword($publication, link: $embedded ? $request->url() : null);
         }
         abort_unless($this->access->mayRead($request, $version), 404);
         $name = $article;
@@ -68,16 +74,17 @@ final class PageController
         $articles = $publication->articles()->get()->each->setRelation('publication', $publication);
         $videos = $version->hotspots()->get()->filter(static fn (Hotspot $hotspot): bool => $last === null || $hotspot->page <= $last)->map(static fn (Hotspot $hotspot): ?array => $hotspot->forViewer($pass))->filter()->values()->all();
         $reader = (array) $this->config->get('flipbook.reader');
+        $change = fn (array $options): array => $embedded ? $this->embedding->change($request, $options, $article?->url() ?? $publication->url()) : $options;
 
         return $this->answer($publication, $this->views->make('flipbook::read', [
             'publication' => $publication,
             'title' => $article === null ? $publication->title : "{$article->title} - {$publication->title}",
             'heading' => $article->title ?? $publication->title,
             // Only what everybody may read is shown to other sites.
-            'preview' => $publication->isPublic() ? Preview::of($version, $article, $place === null ? null : $quote) : null,
+            'preview' => $publication->isPublic() ? Preview::of($version, $article, $place === null ? null : $quote, $this->embedding->isAllowed()) : null,
             'assets' => $this->assets,
             // For read() of the viewer: see docs/viewer.md.
-            'options' => [
+            'options' => $change([
                 // Null when the form comes before everything.
                 'source' => $last === 0 ? null : $address('source'),
                 // Null when the server has no text: the browser then reads it from the PDF.
@@ -110,9 +117,9 @@ final class PageController
                     'short' => ['url' => $this->urls->route('flipbook.publications.show', $publication->id), 'article' => $article?->id],
                 ] + (is_array($reader['networks'] ?? null) ? ['networks' => array_values($reader['networks'])] : []) : false,
             ] + ($asks ? ['form' => LeadController::describe($form, (int) $version->page_count) + [
-                'url' => $this->urls->route('flipbook.leads.create', $publication->id), 'article' => $article?->id, 'closed' => $last !== null, 'id' => $form->id,
+                'url' => $this->urls->route('flipbook.leads.create', ['publication' => $publication->id] + ($embedded ? ['lang' => app()->getLocale()] : [])), 'article' => $article?->id, 'closed' => $last !== null, 'id' => $form->id,
                 'cover' => $version->cover_path === null ? null : $address('files', ['file' => 'cover.jpg']),
-            ]] : []) + ($videos === [] ? [] : ['videos' => $videos]) + ($articles->isEmpty() ? [] : ['contents' => $this->contents($articles)]),
+            ]] : []) + ($videos === [] ? [] : ['videos' => $videos]) + ($articles->isEmpty() ? [] : ['contents' => $this->contents($articles)])),
         ]));
     }
 
@@ -167,6 +174,15 @@ final class PageController
         return new RedirectResponse($request->fullUrl(), 303);
     }
 
+    /** The cover of today, for websites that show it for years. */
+    public function cover(Request $request, string $publication): RedirectResponse
+    {
+        $version = $this->online($publication);
+        abort_unless($this->access->mayRead($request, $version) && $version->cover_path !== null, 404);
+
+        return new RedirectResponse($this->urls->route('flipbook.files', ['version' => $version->id, 'file' => 'cover.jpg']), 302, ['Cache-Control' => 'no-cache']);
+    }
+
     private function online(string $slug): Version
     {
         $publication = Publication::findByAddress($slug);
@@ -174,11 +190,14 @@ final class PageController
         return $publication?->currentVersion?->setRelation('publication', $publication) ?? abort(404);
     }
 
-    /** @param false|int|null $result null at first, false after a wrong password, or the seconds to wait */
-    private function askPassword(Publication $publication, false|int|null $result = null): Response
+    /**
+     * @param  false|int|null  $result  null at first, false after a wrong password, or the seconds to wait
+     * @param  string|null  $link  where to ask instead, in a window of its own
+     */
+    private function askPassword(Publication $publication, false|int|null $result = null, ?string $link = null): Response
     {
         $page = $this->answer($publication, $this->views->make('flipbook::password', [
-            'publication' => $publication, 'assets' => $this->assets, 'error' => match (true) {
+            'publication' => $publication, 'assets' => $this->assets, 'link' => $link, 'error' => match (true) {
                 $result === null => null,
                 $result === false => __('flipbook::pages.password.wrong'),
                 default => __('flipbook::pages.password.wait', ['seconds' => $result]),
@@ -192,7 +211,9 @@ final class PageController
     /** What is not for everybody stays out of search engines, and out of the browser's own store. */
     private function answer(Publication $publication, View $view): Response
     {
+        // Beside the policy that the site may have of its own.
         $response = new Response($view);
+        $response->headers->set('Content-Security-Policy', $this->embedding->policy(), false);
 
         if (! $publication->isPublic()) {
             $response->headers->set('X-Robots-Tag', 'noindex');

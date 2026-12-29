@@ -132,26 +132,32 @@ final class DashboardController
     }
 
     /** What publishers pass on to authors and readers: links, QR codes, pictures and a text. */
-    public function share(Request $request, int $publication): View
+    public function share(Request $request, Embedding $embedding, int $publication): View
     {
         $publication = $this->access->published($request, $publication);
         $articles = $publication->articles()->get()->each->setRelation('publication', $publication);
         $version = $publication->currentVersion;
         $cover = $version?->cover_path === null ? null
             : $this->urls->route('flipbook.files', ['version' => $version->id, 'file' => $version->share_path === null ? 'cover.jpg' : 'share.jpg']);
-        $kit = static function (?Article $article) use ($publication, $cover): array {
+        $front = $version?->cover_path === null ? null : $this->urls->route('flipbook.cover', $publication->slug);
+        // Without its version: websites keep the code for years.
+        $script = "\n<script src=\"".e($this->urls->to(Assets::FOLDER.'/embed.js')).'" async></script>';
+        $kit = static function (?Article $article) use ($publication, $cover, $front, $script): array {
             $short = ShortLink::to($publication, $article)->url();
             $about = $article ?? $publication;
+            $link = static fn (string $inside): string => '<a href="'.e($about->url()).'" data-flipbook-publication data-flipbook-mode="popup">'.$inside.'</a>'.$script;
 
             return [
                 'title' => $about->title, 'author' => $article?->author, 'url' => rawurldecode($about->url()), 'short' => $short,
                 'text' => implode("\n", array_filter([$about->title, $article?->author, $article?->excerpt, $short])),
                 'picture' => $article?->pictureUrl('share.jpg', closed: true) ?? $cover, 'file' => $about->slug,
+                'embeds' => array_filter(['frame' => Embedding::frame($about->url(), $about->title), 'link' => $link(e($about->title)),
+                    'cover' => $front === null ? null : $link('<img src="'.e($front).'" alt="'.e($about->title).'" width="240">')]),
             ];
         };
 
         return $this->views->make('flipbook::share', [
-            'assets' => $this->assets, 'publication' => $publication,
+            'assets' => $this->assets, 'publication' => $publication, 'embeds' => $embedding->isAllowed(),
             'public' => $version !== null && $publication->stateNow() === PublicationState::Published,
             'kits' => [$kit(null), ...$articles->map($kit)->all()],
         ]);
