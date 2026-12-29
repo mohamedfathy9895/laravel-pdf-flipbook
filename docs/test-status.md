@@ -180,3 +180,18 @@ pages; how well articles with unusual layouts, such as tables and captions, read
 
 Known limits: a search looks for the beginning of words, not for other forms of them
 (plurals, irregular verbs); a quote belongs to one page.
+
+## Milestone 4: Statistics, leads and gating (in progress)
+
+Tested statistics, on all four databases: reports that are repeated, late, wrong or
+too long; totals that are the same before and after a day is added up, after runs that
+were missed or repeated, and after the visits were deleted; midnight in another time
+zone and days on which the clock changes; articles that moved to other pages with a new
+PDF; programs and publishers left out; names shown only when the site wants it, and
+taken away again; spreadsheets with formulas written by readers. In the three browsers:
+a real visit with a hidden tab and a search, up to the last report while the page
+closes; the page for publishers with mouse and keyboard, in Arabic, dark and 320 pixels
+wide; axe without errors.
+
+**Untested:** publications with hundreds of thousands of visits a day; how many programs
+that pretend to be people are counted.

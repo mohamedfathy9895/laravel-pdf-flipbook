@@ -98,6 +98,19 @@ return [
     ],
 
     /*
+    | What is read, for how long, and from where: see docs/statistics.md.
+    | "keep_days"      - after so many days single visits are removed. Totals of
+    |                    each day stay.
+    | "name_signed_in" - whether publishers see the names of readers who are
+    |                    signed in. Tell your readers about it.
+    */
+    'statistics' => [
+        'enabled' => (bool) env('FLIPBOOK_STATISTICS', true),
+        'keep_days' => (int) env('FLIPBOOK_STATISTICS_KEEP_DAYS', 90),
+        'name_signed_in' => (bool) env('FLIPBOOK_NAME_SIGNED_IN', false),
+    ],
+
+    /*
     | The addresses of the package. Only signed-in users who pass the gate
     | "publish-flipbooks" can upload. Until your site defines it, nobody can.
     | "prefix" is the page for publishers, and all that is behind it.

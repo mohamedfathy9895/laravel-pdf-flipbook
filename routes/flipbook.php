@@ -10,9 +10,12 @@ use FlipbookKit\Http\PageController;
 use FlipbookKit\Http\PublicationController;
 use FlipbookKit\Http\ShortLinkController;
 use FlipbookKit\Http\SitemapController;
+use FlipbookKit\Http\StatisticsController;
 use FlipbookKit\Http\TextController;
 use FlipbookKit\Http\UploadController;
 use FlipbookKit\Http\VersionController;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware((array) config('flipbook.routes.middleware'))
@@ -47,6 +50,10 @@ Route::middleware((array) config('flipbook.routes.middleware'))
         Route::patch('videos/{video}', [HotspotController::class, 'update'])->name('videos.update');
         Route::delete('videos/{video}', [HotspotController::class, 'destroy'])->name('videos.destroy');
 
+        Route::get('publications/{publication}/statistics', [StatisticsController::class, 'show'])->name('publications.statistics');
+        Route::get('publications/{publication}/statistics.csv', [StatisticsController::class, 'export'])->name('statistics.export');
+        Route::post('publications/{publication}/statistics/forget', [StatisticsController::class, 'forget'])->name('statistics.forget');
+
         Route::get('versions/{version}/status', [VersionController::class, 'status'])->name('versions.status');
         Route::post('versions/{version}/retry', [VersionController::class, 'retry'])->name('versions.retry');
         Route::post('versions/{version}/skip', [VersionController::class, 'skip'])->name('versions.skip');
@@ -68,6 +75,9 @@ Route::middleware((array) config('flipbook.routes.middleware'))
         Route::get('articles/{article}/{file}', [ArticleController::class, 'file'])->name('articles.file');
         Route::post('publications/{publication}/links', [ShortLinkController::class, 'create'])->middleware('throttle:60,1,flipbook-links')->name('links.create');
         Route::post('publications/{publication}/quotes', [TextController::class, 'quote'])->middleware('throttle:60,1,flipbook-quotes')->name('quotes.create');
+        // Changes nothing for anybody who is signed in, and embedded readers have no session that could prove it.
+        Route::post('versions/{version}/visits', [StatisticsController::class, 'report'])->middleware('throttle:120,1,flipbook-visits')
+            ->withoutMiddleware([PreventRequestForgery::class, VerifyCsrfToken::class])->name('visits');
         Route::get('check', [FileController::class, 'check'])->name('check');
     });
 

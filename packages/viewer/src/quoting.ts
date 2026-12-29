@@ -21,10 +21,12 @@ export class QuoteBar {
   readonly #words: ((page: number) => Promise<Line[]>) | undefined;
   readonly #status = make('p', { role: 'status' });
   readonly #buttons: HTMLButtonElement[];
+  readonly #onQuote: () => void;
   #stop: (() => void) | null = null;
   #choice: Choice | null = null;
 
-  constructor(viewer: Viewer, strings: Strings, words: ((page: number) => Promise<Line[]>) | undefined, share: ShareDialog | null, quote: MakeQuote | undefined) {
+  constructor(viewer: Viewer, strings: Strings, words: ((page: number) => Promise<Line[]>) | undefined, share: ShareDialog | null, quote: MakeQuote | undefined, onQuote: () => void) {
+    this.#onQuote = onQuote;
     this.#viewer = viewer;
     this.#strings = strings;
     this.#words = words;
@@ -77,6 +79,7 @@ export class QuoteBar {
     }
     try {
       dialog.open(await make(choice));
+      this.#onQuote();
     } catch {
       this.#status.textContent = this.#strings.quoteFailed;
     }

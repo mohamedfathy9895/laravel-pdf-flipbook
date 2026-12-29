@@ -51,7 +51,12 @@ export interface ReaderOptions extends Omit<Options, 'signal' | 'words'> {
   notice?: string;
   /** A name for the document in this browser, under which it remembers the page. Without it nothing is remembered. */
   resume?: string;
+  /** Told what the reader does, besides turning pages. */
+  onAction?: OnAction;
 }
+
+/** `name` says more: the words that were looked for, or the network that something was shared on ("copy", "qr" and "device" stand for the other ways). */
+export type OnAction = (kind: 'search' | 'share' | 'quote' | 'download' | 'print', name: string) => void;
 
 const VIEWS: ViewName[] = ['book', 'single', 'scroll'];
 /** Pages that fly past are not read out. */
@@ -166,6 +171,8 @@ export class Reader {
     const narrow = (): boolean => shell.clientWidth < 720;
     const toBook = (): void => this.#stage.focus({ preventScroll: true });
 
+    const did: OnAction = (kind, name) => options.onAction?.(kind, name);
+
     const opener = button(strings.sidebar, () => undefined, 'sidebar');
     const sidebar = new Sidebar(viewer, opener, strings, options.contents, () => {
       if (!narrow()) return;
@@ -174,7 +181,7 @@ export class Reader {
     });
     const finder = button(strings.search, () => undefined, 'search');
     const search = options.search === false ? null
-      : new SearchPanel(viewer, finder, strings, typeof options.search === 'function' ? options.search : searchIn(viewer), () => {
+      : new SearchPanel(viewer, finder, strings, typeof options.search === 'function' ? options.search : searchIn(viewer), (query) => did('search', query), () => {
         if (!narrow()) return;
         search!.drop.set(false);
         toBook();
@@ -183,7 +190,7 @@ export class Reader {
     opener.addEventListener('click', () => { if (sidebar.drop.isOpen) search?.drop.set(false); });
     const find = (): void => { if (search!.drop.isOpen) sidebar.drop.set(false); };
     finder.addEventListener('click', find);
-    const printer = new PrintDialog(viewer, strings);
+    const printer = new PrintDialog(viewer, strings, () => did('print', ''));
 
     // They point the way the pages lie, whatever the language of the buttons.
     const rtl = viewer.direction === 'rtl';
@@ -220,7 +227,7 @@ export class Reader {
       return radio;
     });
     const share = options.share === false ? null
-      : new ShareDialog(viewer, strings, typeof options.share === 'object' ? options.share : {}, options.title ?? strings.document);
+      : new ShareDialog(viewer, strings, typeof options.share === 'object' ? options.share : {}, options.title ?? strings.document, (way) => did('share', way));
     const menu = make('div', { class: 'fbk-menu' },
       make('div', { class: 'fbk-zooms' }, ...zooms[1]),
       make('fieldset', {}, make('legend', {}, strings.view), ...views.map((radio) => make('label', {}, radio, strings[radio.value as ViewName]))));
@@ -240,7 +247,7 @@ export class Reader {
       menu.append(entry);
     }
     const quoting = options.words === false ? null
-      : new QuoteBar(viewer, strings, typeof options.words === 'function' ? options.words : undefined, share, options.quote);
+      : new QuoteBar(viewer, strings, typeof options.words === 'function' ? options.words : undefined, share, options.quote, () => did('quote', ''));
     if (quoting) {
       menu.append(button(strings.pick, () => { drop.set(false); quoting.open(); }));
       this.#notice.before(quoting.element);
@@ -251,7 +258,7 @@ export class Reader {
       shell.append(reading.element);
     }
     if (options.print !== false) menu.append(button(strings.print, () => { drop.set(false); printer.open(); }));
-    if (options.download !== false) menu.append(this.#download(() => drop.set(false)));
+    if (options.download !== false) menu.append(this.#download(() => { drop.set(false); did('download', ''); }));
     document.addEventListener('pointerdown', (event) => {
       if (!event.composedPath().some((part) => part === menu || part === more)) drop.set(false);
     }, { signal });

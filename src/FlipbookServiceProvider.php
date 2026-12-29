@@ -11,6 +11,7 @@ use FlipbookKit\Compression\NullCompressor;
 use FlipbookKit\Console\CleanCommand;
 use FlipbookKit\Console\DoctorCommand;
 use FlipbookKit\Console\ProcessCommand;
+use FlipbookKit\Console\TendCommand;
 use FlipbookKit\Doctor\DeliveryCheck;
 use FlipbookKit\Doctor\Doctor;
 use FlipbookKit\Extraction\PopplerExtractor;
@@ -21,6 +22,9 @@ use FlipbookKit\Processing\CoverRenderer;
 use FlipbookKit\Processing\Processor;
 use FlipbookKit\Processing\Steps;
 use FlipbookKit\Processing\TaskLog;
+use FlipbookKit\Statistics\Counter;
+use FlipbookKit\Statistics\Recorder;
+use FlipbookKit\Statistics\Totals;
 use FlipbookKit\Storage\VersionFiles;
 use FlipbookKit\Uploads\Uploads;
 use FlipbookKit\View\Highlights;
@@ -90,6 +94,10 @@ final class FlipbookServiceProvider extends ServiceProvider
             $this->number('limits.max_video_megabytes') * self::MEGABYTE,
         ));
         $this->app->bind(Assets::class, fn ($app) => new Assets($app->make('url'), $app->publicPath()));
+        foreach ([Counter::class, Totals::class] as $class) {
+            $this->app->bind($class, static fn ($app) => new $class($app->make('db')->connection()));
+        }
+        $this->app->bind(Recorder::class, static fn ($app) => new Recorder($app->make('db')->connection(), $app->make(Counter::class)));
         $this->app->bind(TaskLog::class, fn ($app) => new TaskLog($app->make('db')->connection()));
         $this->app->bind(Doctor::class, fn ($app) => new Doctor(
             $app->make('config'), $app->make('db')->connection(), $app->make('filesystem'), $app->make(TaskLog::class),
@@ -108,7 +116,7 @@ final class FlipbookServiceProvider extends ServiceProvider
         $this->app->make('events')->listen(Looping::class, $this->noteWorker(...));
 
         if ($this->app->runningInConsole()) {
-            $this->commands([ProcessCommand::class, CleanCommand::class, DoctorCommand::class]);
+            $this->commands([ProcessCommand::class, CleanCommand::class, TendCommand::class, DoctorCommand::class]);
             $this->callAfterResolving(Schedule::class, $this->schedule(...));
             $this->publishes([__DIR__.'/../config/flipbook.php' => $this->app->configPath('flipbook.php')], 'flipbook-config');
             $this->publishes([__DIR__.'/../lang' => $this->app->langPath('vendor/flipbook')], 'flipbook-lang');
@@ -121,6 +129,7 @@ final class FlipbookServiceProvider extends ServiceProvider
     private function schedule(Schedule $schedule): void
     {
         $schedule->call(fn () => $this->app->make(Kernel::class)->call('flipbook:clean'))->name('flipbook:clean')->hourly();
+        $schedule->call(fn () => $this->app->make(Kernel::class)->call('flipbook:tend'))->name('flipbook:tend')->everyMinute();
         if ($this->text('processing.mode') !== 'cron') {
             return;
         }

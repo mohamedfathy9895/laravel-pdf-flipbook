@@ -26,6 +26,7 @@ export class ShareDialog {
   readonly #strings: Strings;
   readonly #options: ShareOptions;
   readonly #text: string;
+  readonly #onShare: (way: string) => void;
   readonly #field: HTMLInputElement;
   readonly #paged: HTMLInputElement;
   readonly #page = make('span');
@@ -38,7 +39,9 @@ export class ShareDialog {
   /** Short links that the server gave. */
   readonly #known = new Map<number | null, string>();
 
-  constructor(viewer: Viewer, strings: Strings, options: ShareOptions, title: string) {
+  /** @param onShare told which way the reader chose */
+  constructor(viewer: Viewer, strings: Strings, options: ShareOptions, title: string, onShare: (way: string) => void) {
+    this.#onShare = onShare;
     this.#viewer = viewer;
     this.#strings = strings;
     this.#options = options;
@@ -54,10 +57,12 @@ export class ShareDialog {
       if (!network) return [];
       const name = typeof network.name === 'string' ? network.name : network.name(strings);
       const site = network !== networks['email'];
-      return [[make('a', { class: 'fbk-button', ...(site ? { target: '_blank', rel: 'noopener', 'aria-label': `${name} (${strings.newWindow})` } : {}) }, name), network.address]];
+      const link = make('a', { class: 'fbk-button', ...(site ? { target: '_blank', rel: 'noopener', 'aria-label': `${name} (${strings.newWindow})` } : {}) }, name);
+      link.addEventListener('click', () => onShare(key));
+      return [[link, network.address]];
     });
     // Phones, and some computers, have their own list of programs.
-    const others = 'share' in navigator ? [make('li', {}, button(strings.shareOthers, () => { navigator.share({ url: this.#field.value, title: this.#text, ...(this.#quote ? { text: `“${this.#quote.text}”` } : {}) }).catch(() => undefined); }))] : [];
+    const others = 'share' in navigator ? [make('li', {}, button(strings.shareOthers, () => { onShare('device'); navigator.share({ url: this.#field.value, title: this.#text, ...(this.#quote ? { text: `“${this.#quote.text}”` } : {}) }).catch(() => undefined); }))] : [];
     this.element = make('dialog', { class: 'fbk-dialog fbk-share', 'aria-labelledby': heading },
       make('div', { class: 'fbk-head' }, make('h2', { id: heading }, strings.share), button(strings.close, () => this.element.close(), 'close')),
       this.#quoted, make('div', { class: 'fbk-copy' }, this.#field, button(strings.copy, () => void this.#copy())),
@@ -66,7 +71,7 @@ export class ShareDialog {
       this.#status,
       make('ul', {}, ...this.#links.map(([link]) => make('li', {}, link)), ...others),
       this.#code,
-      button(strings.qrSave, () => { saveQr(this.#field.value, this.#text).catch(() => this.#say(strings.errors.other)); }));
+      button(strings.qrSave, () => { onShare('qr'); saveQr(this.#field.value, this.#text).catch(() => this.#say(strings.errors.other)); }));
     this.element.querySelector('.fbk-copy button')!.classList.add('fbk-main');
     // The keys of the book must not work behind it.
     this.element.addEventListener('keydown', (event) => event.stopPropagation());
@@ -97,6 +102,7 @@ export class ShareDialog {
     try {
       await copy(this.#field);
       this.#say(this.#strings.copied);
+      this.#onShare('copy');
     } catch {
       this.#say(this.#strings.copyFailed);
     }

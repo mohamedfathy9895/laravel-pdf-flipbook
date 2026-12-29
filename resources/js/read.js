@@ -22,12 +22,13 @@ async function ask(address, more) {
 const choose = (address, work) => (address === false ? { value: false } : address ? { value: work } : {});
 
 for (const root of document.querySelectorAll('[data-flipbook]')) {
-  const { source, text, search, words, reading, quotes, marks, share, page: start, ...options } = JSON.parse(root.dataset.flipbook);
+  const { source, text, search, words, reading, quotes, marks, share, statistics, page: start, ...options } = JSON.parse(root.dataset.flipbook);
   root.replaceChildren();
   const given = new URLSearchParams(location.search);
   const page = Number(given.get('page')) || start;
+  const visit = statistics && (await import(`./visit.js${new URL(import.meta.url).search}`)).visit(statistics);
   const reader = read(root, {
-    ...options, page, pdf: fromServer(source),
+    ...options, onAction: visit?.did, page, pdf: fromServer(source),
     share: share && { ...share, short: (number) => shorten(share.short, number) },
     marks: given.has('page') ? [] : marks.map(([number, x, y, width, height]) => ({ page: number, x, y, width, height })),
     // Links that lead to a page mean that page.
@@ -45,6 +46,7 @@ for (const root of document.querySelectorAll('[data-flipbook]')) {
       return answer?.ok ? (await answer.json()).text : reader.viewer.text(number);
     } }),
   });
+  reader.ready.then((book) => visit?.follow(book));
   reader.ready.then((book) => book.on('pages', ([first]) => {
     // So that a reload, or a copied address, opens the same page.
     const address = new URL(location.href);

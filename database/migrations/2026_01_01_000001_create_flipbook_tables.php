@@ -152,6 +152,52 @@ return new class extends Migration
             $table->unique(['publication_id', 'target']);
         });
 
+        // Who read what, and for how long. Removed after a while: see "statistics" in config/flipbook.php.
+        Schema::create('flipbook_visits', function (Blueprint $table) {
+            $table->id();
+            $table->string('token', 32)->unique();
+            $table->foreignId('publication_id')->constrained('flipbook_publications')->cascadeOnDelete();
+            // No foreign keys: a visit outlives the PDF and the article.
+            $table->unsignedBigInteger('version_id');
+            $table->unsignedBigInteger('article_id')->nullable();
+            $table->string('day', 10);
+            $table->unsignedBigInteger('started_at');
+            $table->string('reader', 32);
+            // Only for people who may be named.
+            $table->string('person')->nullable()->index();
+            $table->string('person_name')->nullable();
+            $table->unsignedBigInteger('lead_id')->nullable()->index();
+            $table->string('referrer', 100)->nullable();
+            $table->unsignedInteger('seconds')->default(0);
+            $table->unsignedInteger('last_page');
+            $table->unsignedInteger('actions')->default(0);
+            $table->boolean('totalled')->default(false);
+            $table->index(['publication_id', 'day']);
+            $table->index(['totalled', 'day']);
+        });
+
+        Schema::create('flipbook_page_views', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('visit_id')->constrained('flipbook_visits')->cascadeOnDelete();
+            $table->unsignedInteger('page');
+            $table->unsignedInteger('seconds');
+            $table->unique(['visit_id', 'page']);
+        });
+
+        // Totals of a day in the time zone of the site: see FlipbookKit\Statistics\Totals and Counter.
+        Schema::create('flipbook_daily', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('publication_id')->constrained('flipbook_publications')->cascadeOnDelete();
+            $table->string('day', 10);
+            $table->string('kind', 20);
+            // 0 where the PDF does not matter.
+            $table->unsignedBigInteger('version_id')->default(0);
+            $table->string('name', 100)->default('');
+            $table->unsignedBigInteger('count');
+            $table->unsignedBigInteger('seconds')->default(0);
+            $table->unique(['publication_id', 'day', 'kind', 'version_id', 'name']);
+        });
+
         // When cron and the queue worker last ran, and the lock of the cron command.
         Schema::create('flipbook_tasks', function (Blueprint $table) {
             $table->string('name', 40)->primary();
@@ -164,6 +210,9 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('flipbook_tasks');
+        Schema::dropIfExists('flipbook_daily');
+        Schema::dropIfExists('flipbook_page_views');
+        Schema::dropIfExists('flipbook_visits');
         Schema::dropIfExists('flipbook_short_links');
         Schema::dropIfExists('flipbook_quotes');
         Schema::dropIfExists('flipbook_redirects');

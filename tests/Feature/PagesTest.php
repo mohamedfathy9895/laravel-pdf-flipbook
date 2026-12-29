@@ -40,7 +40,7 @@ final class PagesTest extends ProcessingTestCase
             'words' => "http://localhost/flipbook/versions/{$version->id}/pages/{page}/words",
             'reading' => "http://localhost/flipbook/versions/{$version->id}/pages/{page}/reading",
             'quotes' => ['url' => "http://localhost/flipbook/publications/{$version->publication_id}", 'version' => $version->id],
-            'marks' => [], 'notice' => null, 'resume' => "flipbook:{$version->publication_id}",
+            'marks' => [], 'notice' => null, 'statistics' => ['url' => "http://localhost/flipbook/versions/{$version->id}/visits", 'article' => null], 'resume' => "flipbook:{$version->publication_id}",
             'title' => 'Spring <issue> & "more"', 'page' => 1, 'direction' => 'ltr', 'language' => 'en', 'theme' => 'auto',
             'brand' => ['name' => 'The Site', 'href' => 'http://localhost'], 'print' => true,
             'download' => "http://localhost/flipbook/versions/{$version->id}/files/document.pdf?download=1",

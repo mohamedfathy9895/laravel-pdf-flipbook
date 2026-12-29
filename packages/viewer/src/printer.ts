@@ -12,9 +12,11 @@ export class PrintDialog {
   readonly #input: HTMLInputElement;
   readonly #hint: HTMLElement;
   readonly #start: HTMLButtonElement;
+  readonly #onPrint: () => void;
   #work: AbortController | null = null;
 
-  constructor(viewer: Viewer, strings: Strings) {
+  constructor(viewer: Viewer, strings: Strings, onPrint: () => void) {
+    this.#onPrint = onPrint;
     this.#viewer = viewer;
     this.#strings = strings;
     const [title, hint] = [newId(), newId()];
@@ -68,6 +70,7 @@ export class PrintDialog {
         if (done < pages.length) this.#say(this.#strings.printing(done + 1, pages.length));
       }, work.signal);
       this.element.close();
+      this.#onPrint();
     } catch {
       if (!work.signal.aborted) this.#say(this.#strings.printFailed);
     } finally {

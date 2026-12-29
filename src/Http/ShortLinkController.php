@@ -6,6 +6,8 @@ namespace FlipbookKit\Http;
 
 use FlipbookKit\Models\Publication;
 use FlipbookKit\Models\ShortLink;
+use FlipbookKit\Statistics\Counter;
+use FlipbookKit\Statistics\Robots;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,7 +16,7 @@ use Illuminate\Validation\Factory as Validator;
 /** Short addresses for sharing: see ShortLink. */
 final class ShortLinkController
 {
-    public function __construct(private readonly Access $access, private readonly Validator $validator) {}
+    public function __construct(private readonly Access $access, private readonly Validator $validator, private readonly Counter $counter) {}
 
     public function follow(Request $request, string $code): RedirectResponse
     {
@@ -22,6 +24,10 @@ final class ShortLinkController
         $version = $link?->publication?->currentVersion?->setRelation('publication', $link->publication);
         // The address it leads to holds the title, which not everybody may know.
         abort_unless($version !== null && ($this->access->mayRead($request, $version) || $this->access->needsPassword($request, $version)), 404);
+
+        if (! Robots::is($request->userAgent()) && ! $this->access->mayPublish($request, $link->publication)) {
+            $this->counter->add($link->publication_id, 'short', $link->target);
+        }
 
         // Not kept by browsers, so that each use can be counted and the target can move.
         return new RedirectResponse($link->target(), 302, ['Cache-Control' => 'no-store, private', 'X-Robots-Tag' => 'noindex']);

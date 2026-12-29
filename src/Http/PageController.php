@@ -10,6 +10,8 @@ use FlipbookKit\Models\Hotspot;
 use FlipbookKit\Models\Publication;
 use FlipbookKit\Models\Quote;
 use FlipbookKit\Models\Version;
+use FlipbookKit\Statistics\Counter;
+use FlipbookKit\Statistics\Robots;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -28,6 +30,7 @@ final class PageController
         private readonly Factory $views,
         private readonly UrlGenerator $urls,
         private readonly Repository $config,
+        private readonly Counter $counter,
     ) {}
 
     public function read(Request $request, string $publication, ?string $article = null): Response|RedirectResponse
@@ -42,6 +45,11 @@ final class PageController
         $article = $name === null ? null : Article::findByAddress($name, $publication->id)?->setRelation('publication', $publication) ?? abort(404);
         if ($given !== $publication->slug || $name !== $article?->slug) {
             return $this->moved($request, $article?->url() ?? $publication->url());
+        }
+        $counted = $this->config->get('flipbook.statistics.enabled') && ! $this->access->mayPublish($request, $publication);
+        // Most of them never run the script that reports visits.
+        if ($counted && Robots::is($request->userAgent())) {
+            $this->counter->add($publication->id, 'filtered');
         }
         $address = fn (string $name, array $more = []): string => $this->urls->route("flipbook.$name", ['version' => $version->id] + $more);
         $code = $request->query('quote');
@@ -73,6 +81,7 @@ final class PageController
                     ? ['url' => $this->urls->route('flipbook.publications.show', $publication->id), 'version' => $version->id] : false,
                 'marks' => $place === null ? [] : array_map(static fn (array $mark): array => [$place['page'], ...$mark], $place['marks']),
                 'notice' => is_string($code) && $place === null ? __('flipbook::pages.quote_gone') : null,
+                'statistics' => $counted ? ['url' => $address('visits'), 'article' => $article?->id] : null,
                 'resume' => "flipbook:{$publication->id}",
                 'title' => $publication->title,
                 'page' => $place['page'] ?? $article->first_page ?? 1,

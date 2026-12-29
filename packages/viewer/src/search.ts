@@ -18,6 +18,8 @@ export type Search = (query: string, signal: AbortSignal) => Promise<SearchAnswe
 
 const MOST = 100;
 const PAUSE = 300;
+/** After so long, what was typed is what the reader meant. */
+const SETTLED = 2000;
 
 /** Looks through the text that the PDF holds. A server that knows the text is faster, and reads Arabic better. */
 export function searchIn(viewer: Viewer): Search {
@@ -73,16 +75,23 @@ export class SearchPanel {
   readonly #strings: Strings;
   readonly #search: Search;
   readonly #onChoice: () => void;
+  readonly #onSearch: (query: string) => void;
   readonly #field: HTMLInputElement;
   readonly #status = make('p', { role: 'status' });
   readonly #list = make('ol');
   #running: AbortController | null = null;
   #timer: ReturnType<typeof setTimeout> | undefined;
   #asked = '';
+  #told = '';
+  #teller: ReturnType<typeof setTimeout> | undefined;
   #answer: SearchAnswer | null = null;
 
-  /** @param onChoice a result was chosen */
-  constructor(viewer: Viewer, opener: HTMLButtonElement, strings: Strings, search: Search, onChoice: () => void) {
+  /**
+   * @param onSearch told the words, once the reader has finished typing them
+   * @param onChoice a result was chosen
+   */
+  constructor(viewer: Viewer, opener: HTMLButtonElement, strings: Strings, search: Search, onSearch: (query: string) => void, onChoice: () => void) {
+    this.#onSearch = onSearch;
     this.#viewer = viewer;
     this.#strings = strings;
     this.#search = search;
@@ -104,6 +113,7 @@ export class SearchPanel {
 
   destroy(): void {
     clearTimeout(this.#timer);
+    clearTimeout(this.#teller);
     this.#running?.abort();
   }
 
@@ -113,8 +123,14 @@ export class SearchPanel {
       marks.map(([x, y, width, height]) => ({ page, x, y, width, height })))));
   }
 
+  #tell(): void {
+    clearTimeout(this.#teller);
+    if (this.#answer && this.#asked && this.#asked !== this.#told) this.#onSearch(this.#told = this.#asked);
+  }
+
   async #run(): Promise<void> {
     clearTimeout(this.#timer);
+    clearTimeout(this.#teller);
     const query = this.#field.value.trim();
     if (query === this.#asked && this.#answer) return;
     this.#running?.abort();
@@ -127,6 +143,7 @@ export class SearchPanel {
       const answer = query ? await this.#search(query, running.signal) : { total: 0, results: [] };
       if (running.signal.aborted) return;
       this.#answer = answer;
+      this.#teller = setTimeout(() => this.#tell(), SETTLED);
       const { total, results } = answer;
       this.#status.textContent = !query ? '' : total ? searchFound(total, results.length) : searchNone;
       this.#show();
@@ -145,6 +162,7 @@ export class SearchPanel {
       const made = make('button', { type: 'button' }, make('strong', {}, this.#strings.pageNumber(page)),
         make('span', { dir: 'auto' }, ...snippet.map(([text, found]) => (found ? make('mark', {}, text) : text))));
       made.addEventListener('click', () => {
+        this.#tell();
         const [first] = marks;
         if (first) this.#viewer.reveal({ page, x: first[0], y: first[1], width: first[2], height: first[3] }); else this.#viewer.goTo(page);
         this.#onChoice();

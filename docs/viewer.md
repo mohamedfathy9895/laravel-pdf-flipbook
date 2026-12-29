@@ -55,6 +55,7 @@ All of those under "Options", and:
 | `marks` | Places that are coloured from the beginning, `[{ page, x, y, width, height }]` |
 | `notice` | A message at the beginning |
 | `resume` | A name for the document. The browser then remembers the last page under it, and offers to go there |
+| `onAction` | `(kind, name) => …` is told what the reader does: `search` with the words, `share` with the way, `quote`, `download`, `print` |
 | `print` | `false` leaves out printing |
 | `share` | `false` leaves out sharing, or `{ url, text, at, short, networks }`, all optional: the link; what is sent with it; a function that adds a page to it, `(url, page) => string`; a function that asks your server for a short link, `async (page) => string`, where `page` is `null` for the whole document; and which networks to offer, such as `["whatsapp", "email"]` |
 | `download` | `false` leaves out the download, or another address to download from |
