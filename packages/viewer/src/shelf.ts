@@ -1,4 +1,4 @@
-import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
+import type { PDFDocumentProxy, RenderTask } from './pdfjs.ts';
 import type { Leaf } from './leaves.ts';
 import { element } from './view.ts';
 

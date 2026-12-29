@@ -1,4 +1,4 @@
-import type { PDFDocumentProxy } from 'pdfjs-dist';
+import type { PDFDocumentProxy } from './pdfjs.ts';
 import type { Size } from './leaves.ts';
 import { FlipbookError, Source, type Pdf, type SourceOptions } from './source.ts';
 

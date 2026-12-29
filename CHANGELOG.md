@@ -2,9 +2,9 @@
 
 What changed for people who use it. Versions follow [UPGRADING.md](UPGRADING.md).
 
-## Unreleased
+## 0.1.0 (29 December 2026)
 
-The first version, 0.1.0.
+The first version.
 
 - **Viewer:** books, single pages and scrolling; left to right and right to left; zoom,
   printing, themes, English and Arabic, keyboard and screen readers.

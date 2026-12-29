@@ -1,4 +1,4 @@
-import type { PDFDocumentProxy } from 'pdfjs-dist';
+import type { PDFDocumentProxy } from './pdfjs.ts';
 import { button, Drop, make } from './dom.ts';
 import { pageOf, safeAddress } from './links.ts';
 import type { Strings } from './locales/strings.ts';

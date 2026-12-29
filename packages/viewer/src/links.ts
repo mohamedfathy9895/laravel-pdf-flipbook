@@ -1,4 +1,4 @@
-import type { PDFDocumentProxy } from 'pdfjs-dist';
+import type { PDFDocumentProxy } from './pdfjs.ts';
 import type { Leaf } from './leaves.ts';
 
 const SAFE = ['http:', 'https:', 'mailto:', 'tel:'];

@@ -231,6 +231,9 @@ setting, event and address of the code is described, as part of the PHP tests. T
 GitHub with actionlint. The whole history and all files with Gitleaks. What Composer and npm
 would install.
 
+The npm package, packed and installed in an empty project: its types with and without
+`skipLibCheck`, and a build with esbuild.
+
 By hand, in Chromium, Firefox and WebKit: the README, step by step, in a new Laravel 12 site
 with the Livewire starter kit and only what Composer installs. Signing in, uploading a
 magazine, waiting for cron, an article, its short link, search, a quote, a form with free

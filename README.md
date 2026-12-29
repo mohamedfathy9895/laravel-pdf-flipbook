@@ -1,7 +1,8 @@
-# flipbook-kit
+# Laravel PDF Flipbook
 
-Publish a PDF on your own server as a book whose pages turn, and whose articles can be
-searched, shared and measured. Left to right and right to left, in English and Arabic.
+Turn a PDF into a flipbook on your own server: a magazine, report or catalogue whose pages
+turn, and whose articles can be searched, shared and measured. Left to right and right to
+left, in English and Arabic.
 
 ![A magazine opens, its pages turn, a word is searched, and an Arabic magazine turns the other way](docs/images/flipbook.gif)
 
@@ -42,7 +43,7 @@ can sign in, such as one made with a [starter kit](https://laravel.com/docs/star
 Laravel.
 
 ```
-composer require mohamedfathy9895/flipbook-kit
+composer require mohamedfathy9895/laravel-pdf-flipbook
 php artisan migrate
 php artisan vendor:publish --tag=flipbook-assets
 ```
@@ -71,8 +72,8 @@ their text more exactly (on Debian and Ubuntu `apt install ghostscript poppler-u
 
 ## Start with the viewer alone
 
-Build it (`npm ci && npm run build` in `packages/viewer`), or take the folder
-`resources/dist`, which holds the same files, and put it on your site:
+With a bundler: `npm install pdf-flipbook-viewer`, as [its own page](packages/viewer/README.md)
+shows. Without one, put the folder `resources/dist` on your site, which holds the built files:
 
 ```html
 <link rel="stylesheet" href="/flipbook/flipbook.css">

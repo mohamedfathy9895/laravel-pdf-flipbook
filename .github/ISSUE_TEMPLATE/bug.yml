@@ -24,7 +24,7 @@ body:
     id: versions
     attributes:
       label: Versions
-      placeholder: flipbook-kit 0.1.0, Laravel 13, PHP 8.4, Firefox 140 on Android
+      placeholder: Flipbook 0.1.0, Laravel 13, PHP 8.4, Firefox 140 on Android
     validations: { required: true }
   - type: markdown
     attributes:

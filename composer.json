@@ -1,8 +1,33 @@
 {
-    "name": "mohamedfathy9895/flipbook-kit",
-    "description": "Publish a PDF as a flipbook whose articles can be searched, shared and measured, on your own server.",
+    "name": "mohamedfathy9895/laravel-pdf-flipbook",
+    "description": "PDF flipbook for Laravel: publish PDFs as page-flip magazines on your own server, with articles, search, sharing, statistics and forms. Left to right and right to left (Arabic).",
+    "keywords": [
+        "laravel",
+        "pdf",
+        "flipbook",
+        "pdf-viewer",
+        "pdf-flipbook",
+        "page-flip",
+        "magazine",
+        "digital-publishing",
+        "self-hosted",
+        "rtl",
+        "arabic"
+    ],
     "type": "library",
     "license": "MIT",
+    "authors": [
+        {
+            "name": "Mohamed Fathy"
+        }
+    ],
+    "homepage": "https://github.com/mohamedfathy9895/laravel-pdf-flipbook",
+    "support": {
+        "issues": "https://github.com/mohamedfathy9895/laravel-pdf-flipbook/issues",
+        "source": "https://github.com/mohamedfathy9895/laravel-pdf-flipbook",
+        "docs": "https://github.com/mohamedfathy9895/laravel-pdf-flipbook/tree/main/docs",
+        "security": "https://github.com/mohamedfathy9895/laravel-pdf-flipbook/security/policy"
+    },
     "require": {
         "php": "^8.2",
         "ext-json": "*",

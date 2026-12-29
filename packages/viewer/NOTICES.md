@@ -1,6 +1,6 @@
 # Work of others in this folder
 
-flipbook-kit is under the MIT licence. Its built files contain or come with:
+pdf-flipbook-viewer is under the MIT licence. Its built files contain or come with:
 
 | | Licence | Where |
 |---|---|---|

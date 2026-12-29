@@ -23,7 +23,7 @@
   function addressOf(element, page) {
     const { flipbookPublication, flipbookPage, flipbookTheme, flipbookHide } = element.dataset;
     const url = new URL(flipbookPublication || element.href || element.querySelector('a')?.href || '', location.href);
-    if (!/^https?:$/.test(url.protocol)) throw new Error('flipbook-kit: this is not the address of a publication.');
+    if (!/^https?:$/.test(url.protocol)) throw new Error('Flipbook: this is not the address of a publication.');
     const options = { embed: 1, origin: location.origin, lang: languageOf(element), theme: flipbookTheme, hide: flipbookHide?.replace(/\s/g, ''), page: page ?? flipbookPage };
     for (const [name, value] of Object.entries(options)) if (value) url.searchParams.set(name, value);
     return url;

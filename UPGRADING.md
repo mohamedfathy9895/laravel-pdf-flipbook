@@ -3,7 +3,7 @@
 ## Always
 
 ```
-composer update mohamedfathy9895/flipbook-kit
+composer update mohamedfathy9895/laravel-pdf-flipbook
 php artisan migrate
 php artisan vendor:publish --tag=flipbook-assets --force
 php artisan flipbook:doctor

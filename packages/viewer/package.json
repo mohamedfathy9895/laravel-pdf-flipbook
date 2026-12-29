@@ -1,9 +1,30 @@
 {
-  "name": "flipbook-kit",
+  "name": "pdf-flipbook-viewer",
   "version": "0.1.0",
-  "private": true,
-  "description": "Reads a PDF as a flipbook, page by page or as one long scroll. Left to right and right to left.",
+  "description": "PDF flipbook viewer for any web page: a book whose pages turn, single pages or one long scroll, with search, zoom, printing and sharing. Left to right and right to left (Arabic). No framework.",
+  "keywords": [
+    "pdf",
+    "flipbook",
+    "pdf-viewer",
+    "pdf-flipbook",
+    "page-flip",
+    "pdfjs",
+    "magazine",
+    "ebook",
+    "book-viewer",
+    "rtl",
+    "arabic",
+    "accessibility"
+  ],
   "license": "MIT",
+  "author": "Mohamed Fathy",
+  "homepage": "https://github.com/mohamedfathy9895/laravel-pdf-flipbook/blob/main/docs/viewer.md",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mohamedfathy9895/laravel-pdf-flipbook.git",
+    "directory": "packages/viewer"
+  },
+  "bugs": "https://github.com/mohamedfathy9895/laravel-pdf-flipbook/issues",
   "type": "module",
   "exports": {
     ".": {
@@ -20,6 +41,8 @@
   ],
   "scripts": {
     "build": "node build.mjs",
+    "types": "tsc -p tsconfig.types.json",
+    "prepack": "npm run build && npm run types",
     "check": "tsc --noEmit",
     "test": "node --test --test-reporter=spec test/*.test.ts",
     "test:browsers": "playwright test"

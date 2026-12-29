@@ -1,4 +1,4 @@
-import type { PDFDocumentProxy } from 'pdfjs-dist';
+import type { PDFDocumentProxy } from './pdfjs.ts';
 import { Book } from './book.ts';
 import { gestures } from './gestures.ts';
 import { Links, type LinkWords } from './links.ts';

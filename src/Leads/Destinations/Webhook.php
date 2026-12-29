@@ -41,7 +41,7 @@ final class Webhook implements Destination
         $answer = $this->http->timeout(10)->connectTimeout(5)
             // Straight to the address that was checked, and nowhere else.
             ->withOptions(['allow_redirects' => false, 'proxy' => '', 'curl' => $this->addresses->pinned((string) $form->webhook_url)])
-            ->withHeaders(['X-Flipbook-Signature' => "t=$time,v1=".self::sign($body, $time, (string) $form->webhook_secret), 'User-Agent' => 'flipbook-kit'])
+            ->withHeaders(['X-Flipbook-Signature' => "t=$time,v1=".self::sign($body, $time, (string) $form->webhook_secret), 'User-Agent' => 'laravel-pdf-flipbook'])
             ->withBody($body, 'application/json')->post((string) $form->webhook_url);
         if (! $answer->successful()) {
             throw new RuntimeException("The address answered with {$answer->status()}.");

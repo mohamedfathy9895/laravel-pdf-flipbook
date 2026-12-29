@@ -1,4 +1,4 @@
-import type { PDFDocumentProxy } from 'pdfjs-dist';
+import type { PDFDocumentProxy } from './pdfjs.ts';
 import { allowedWidth } from './shelf.ts';
 
 const DOTS_PER_INCH = 150;

@@ -41,7 +41,7 @@ export const english = {
       'Close your eyes beside a reed bed and it becomes a crowd. Somebody whispers, somebody hushes them, and then the whole theatre waits for the wind to say its line.',
       'There is no wind at midnight, and still they talk. They dry, they cool, they lean on one another. A coot turns in its sleep and all of them know it.',
       'Take no lamp. After ten minutes you will see the water, because the sky lies in it. After twenty you will hear the frogs, who have been silent only because of you.')}</div>`),
-    page('back', `${boats({ seed: 21, width: 800, height: 1040, sky: '#e8604c', water: '#2c5f61', sails: ['#f3e3c3', '#e0a458', '#fffaf0'] })}<footer><b>Riverbank</b><p>A sample made for flipbook-kit. Its words and drawings may be used freely, under the MIT licence.</p></footer>`),
+    page('back', `${boats({ seed: 21, width: 800, height: 1040, sky: '#e8604c', water: '#2c5f61', sails: ['#f3e3c3', '#e0a458', '#fffaf0'] })}<footer><b>Riverbank</b><p>A sample made for Laravel PDF Flipbook. Its words and drawings may be used freely, under the MIT licence.</p></footer>`),
   ],
 };
 
@@ -56,7 +56,7 @@ export const arabic = {
     page('story', `<p class="kicker">حكايات</p><h2>رحلة على مهل</h2><p class="lead">في الصباح الأول عددت خطواتي، وفي الثالث نسيت السبب.</p><p class="by">سلمى النجار</p><div class="text">${paragraphs('يبدأ الطريق خلف محطة المياه القديمة. عرضه يكفي شخصًا واحدًا، وطوله كما تشاء. كان معي سبعة أيام ومعطف وخريطة تنتهي قبل الأوان.', 'يبدو النهر مشغولًا من نافذة القطار، أما من ضفته فيبدو كمن يفكر. كل بضع دقائق يغير رأيه، فتعود عصا كانت ذاهبة إلى البحر لتنظر إلى حجر.', 'عند الظهر قابلت صيادًا لم يصطد شيئًا، وكان سعيدًا جدًا. قال: لو أردت السمك لذهبت إلى السوق.')}</div>`),
     page('recipe', `<div class="strip">${bread({ table: '#7da08e' })}</div><p class="kicker">المائدة</p><h2>خبز المعدّية</h2><p class="lead">يختمر في الذهاب، وينضج في الإياب.</p><div class="two"><ul><li>٥٠٠ جرام دقيق</li><li>٣٣٠ جرام ماء دافئ</li><li>١٠ جرامات ملح</li><li>٥ جرامات خميرة</li></ul><ol><li>اخلط المكونات واتركها ساعة.</li><li>اطوِ العجين أربع مرات كأنه رسالة.</li><li>انتظر ساعة أخرى، وسخّن الفرن.</li><li>اخبزه خمسًا وثلاثين دقيقة.</li></ol></div>`),
     page('story night', `<p class="kicker">حكايات</p><h2>مالك الحزين لا يكتب</h2><p class="lead">يقف. هذه معظم الحكاية.</p><p class="by">كريم فؤاد</p><div class="text">${paragraphs('ذهبت لأراقب مالك الحزين صباحًا كاملًا كي أتعلم الانتظار. كان هناك قبلي، وأظنه دائمًا هناك قبلك.', 'في الساعة الأولى لم يفعل شيئًا، وأتقن ذلك تمامًا. تحركتُ أربع مرات، ولم يتحرك هو، وكان يعرف كل شيء.', 'في الساعة الثانية جاءت سمكة. حتى عندها لم يستعجل.')}</div>`),
-    page('back', `${boats({ seed: 31, width: 800, height: 1040, sky: '#7da08e', water: '#2c5f61', sails: ['#e8604c', '#fffaf0', '#e0a458'] })}<footer><b>ضفاف</b><p>نموذج أُعدّ لمشروع flipbook-kit. يمكن استخدام نصوصه ورسومه بحرية وفق رخصة MIT.</p></footer>`),
+    page('back', `${boats({ seed: 31, width: 800, height: 1040, sky: '#7da08e', water: '#2c5f61', sails: ['#e8604c', '#fffaf0', '#e0a458'] })}<footer><b>ضفاف</b><p>نموذج أُعدّ لمشروع Laravel PDF Flipbook. يمكن استخدام نصوصه ورسومه بحرية وفق رخصة MIT.</p></footer>`),
   ],
 };
 

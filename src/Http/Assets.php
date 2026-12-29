@@ -36,7 +36,7 @@ final class Assets
     public function url(string $file): string
     {
         if (! is_file("$this->public/".self::FOLDER."/$file")) {
-            throw new RuntimeException('The scripts of flipbook-kit are not in the public folder. Run: '.self::COMMAND);
+            throw new RuntimeException('The scripts of the flipbook package are not in the public folder. Run: '.self::COMMAND);
         }
 
         return $this->urls->to(self::FOLDER."/$file").'?v='.($this->version ??= $this->version());

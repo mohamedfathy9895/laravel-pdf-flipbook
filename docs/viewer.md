@@ -25,6 +25,9 @@ the reader are downloaded, drawn and kept in memory.
 screen readers need. `open()` shows the pages alone, for sites that make their
 own controls; it takes the options under "Options" and returns the open book.
 
+With a bundler, `npm install pdf-flipbook-viewer` and import from `pdf-flipbook-viewer`
+and `pdf-flipbook-viewer/flipbook.css`. TypeScript knows the types.
+
 The element needs a height. The folder `pdfjs` must stay beside `flipbook.js`,
 or be given as `pdfjs`.
 
