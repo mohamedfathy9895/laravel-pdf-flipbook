@@ -232,15 +232,17 @@ GitHub with actionlint. The whole history and all files with Gitleaks. What Comp
 would install.
 
 The npm package, packed and installed in an empty project: its types with and without
-`skipLibCheck`, and a build with esbuild.
+`skipLibCheck`, and a build with esbuild. The same again with version 0.1.0 installed from npm.
 
 By hand, in Chromium, Firefox and WebKit: the README, step by step, in a new Laravel 12 site
 with the Livewire starter kit and only what Composer installs. Signing in, uploading a
 magazine, waiting for cron, an article, its short link, search, a quote, a form with free
-pages, statistics, another PDF with one more page, and the old links after that.
+pages, statistics, another PDF with one more page, and the old links after that. The same
+again with version 0.1.0 installed from Packagist.
 
-**Untested:** GitHub Actions, Dependabot and secret scanning on GitHub itself; installing from
-Packagist and npm, where nothing is published yet; the previews that WhatsApp, Facebook and
+On GitHub: all tests, with PHP 8.2, 8.3 and 8.4.
+
+**Untested:** the previews that WhatsApp, Facebook and
 others make of a real public address; real phones and tablets; screen readers used by a
 person; Inertia starter kits, for which only the answer of the server was tested; paid
 storage and CDNs, as all tests use a program that works like S3.
