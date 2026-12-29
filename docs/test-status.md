@@ -223,3 +223,21 @@ form, reading and a short link in a browser that keeps no cookies; axe without e
 
 **Untested:** real website builders and WordPress; private publications for people who are
 signed in, which depends on the cookies of the site.
+
+## Milestone 6: Documentation and first release (complete)
+
+Tested: that every link in the documentation leads to a file and a heading, and that every
+setting, event and address of the code is described, as part of the PHP tests. The files for
+GitHub with actionlint. The whole history and all files with Gitleaks. What Composer and npm
+would install.
+
+By hand, in Chromium, Firefox and WebKit: the README, step by step, in a new Laravel 12 site
+with the Livewire starter kit and only what Composer installs. Signing in, uploading a
+magazine, waiting for cron, an article, its short link, search, a quote, a form with free
+pages, statistics, another PDF with one more page, and the old links after that.
+
+**Untested:** GitHub Actions, Dependabot and secret scanning on GitHub itself; installing from
+Packagist and npm, where nothing is published yet; the previews that WhatsApp, Facebook and
+others make of a real public address; real phones and tablets; screen readers used by a
+person; Inertia starter kits, for which only the answer of the server was tested; paid
+storage and CDNs, as all tests use a program that works like S3.

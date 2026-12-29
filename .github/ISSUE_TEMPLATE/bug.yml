@@ -1,0 +1,33 @@
+name: Something does not work
+description: A mistake in the viewer or the Laravel package
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect?
+      description: Step by step, if you can. A picture helps.
+    validations: { required: true }
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where?
+      options: [Reading, Dashboard, Uploading or processing, On another website, The viewer alone, Somewhere else]
+    validations: { required: true }
+  - type: textarea
+    id: doctor
+    attributes:
+      label: What does "php artisan flipbook:doctor" say?
+      description: Not needed for the viewer alone. It shows no passwords, but please look before you paste it.
+      render: text
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: flipbook-kit 0.1.0, Laravel 13, PHP 8.4, Firefox 140 on Android
+    validations: { required: true }
+  - type: markdown
+    attributes:
+      value: |
+        **Please attach no PDF that is not yours to publish.** For a PDF that reads badly, `pdffonts file.pdf` and `pdfinfo file.pdf` often say enough.
+        For security problems, use "Report a vulnerability" under "Security" and no issue.

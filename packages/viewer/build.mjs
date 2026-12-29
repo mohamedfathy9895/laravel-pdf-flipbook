@@ -26,10 +26,11 @@ await build({
   outdir: 'dist',
   bundle: true, minify: true, sourcemap: false, format: 'esm', target: ['chrome110', 'firefox115', 'safari16.4'],
   legalComments: 'none', plugins: [withoutStyles], define: { PDFJS_VERSION: JSON.stringify(version) },
-  banner: { js: '/*! flipbook-kit, MIT. Contains page-flip by Nodlik, MIT, and uqr by Anthony Fu, MIT, after Project Nayuki. */' },
+  banner: { js: '/*! flipbook-kit, MIT. Contains page-flip by Nodlik and uqr by Anthony Fu, after Project Nayuki, both MIT: see NOTICES.md. */' },
 });
 await build({ entryPoints: ['src/flipbook.css'], outdir: 'dist', bundle: true, minify: true, target: ['chrome110', 'firefox115', 'safari16.4'] });
 // The "legacy" build also runs in browsers that are a few years old.
 for (const name of ['pdf.min', 'pdf.worker.min']) cpSync(join(pdfjs, 'legacy/build', `${name}.mjs`), join('dist/pdfjs', `${name}.js`));
+cpSync('NOTICES.md', 'dist/NOTICES.md');
 cpSync(join(pdfjs, 'LICENSE'), 'dist/pdfjs/LICENSE');
 for (const folder of ['cmaps', 'iccs', 'standard_fonts', 'wasm']) cpSync(join(pdfjs, folder), join('dist/pdfjs', folder), { recursive: true });

@@ -158,6 +158,20 @@ final class PagesTest extends ProcessingTestCase
         $this->get('/flipbook/new')->assertOk()->assertSee('رفع ملف PDF')->assertDontSee('flipbook::');
     }
 
+    public function test_livewire_and_inertia_load_the_whole_page(): void
+    {
+        $this->ready('Spring issue');
+        foreach (['/flipbook', '/flipbook/new', '/read/spring-issue?page=2&quote=%22a'] as $address) {
+            $this->withHeaders(['X-Livewire-Navigate' => '1'])->get($address)->assertOk()
+                ->assertSee('<meta http-equiv="refresh" content="0; url=http://localhost'.e($address).'">', false)
+                ->assertDontSee('stylesheet');
+            $this->flushHeaders()->withHeaders(['X-Inertia' => 'true'])->get($address)->assertStatus(409)
+                ->assertHeader('X-Inertia-Location', "http://localhost$address");
+            $this->flushHeaders();
+        }
+        $this->get('/read/spring-issue')->assertOk()->assertSee('stylesheet');
+    }
+
     public function test_both_languages_have_the_same_texts(): void
     {
         foreach (['pages', 'processing', 'rejections', 'uploads'] as $file) {

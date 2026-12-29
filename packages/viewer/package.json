@@ -1,16 +1,23 @@
 {
   "name": "flipbook-kit",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Reads a PDF as a flipbook, page by page or as one long scroll. Left to right and right to left.",
   "license": "MIT",
   "type": "module",
   "exports": {
-    ".": { "types": "./dist/types/index.d.ts", "default": "./dist/flipbook.js" },
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "default": "./dist/flipbook.js"
+    },
     "./flipbook.css": "./dist/flipbook.css"
   },
-  "files": ["dist"],
-  "sideEffects": ["*.css"],
+  "files": [
+    "dist"
+  ],
+  "sideEffects": [
+    "*.css"
+  ],
   "scripts": {
     "build": "node build.mjs",
     "check": "tsc --noEmit",
@@ -19,6 +26,10 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
+    "@fontsource/amiri": "6.0.0",
+    "@fontsource/cairo": "6.0.0",
+    "@fontsource/fraunces": "6.0.2",
+    "@fontsource/source-serif-4": "6.0.2",
     "@playwright/test": "1.66.1",
     "@types/node": "^24.0.0",
     "esbuild": "0.28.2",

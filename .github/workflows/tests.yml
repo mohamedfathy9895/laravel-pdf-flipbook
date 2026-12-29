@@ -1,0 +1,76 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # The same scripts as on your own computer: see CONTRIBUTING.md.
+  php:
+    name: PHP, four databases
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose build php
+      - run: docker compose run --rm php composer install --no-interaction --no-progress
+      - run: composer validate --strict
+      - run: sh docker/test.sh
+
+  versions:
+    name: PHP ${{ matrix.php }}, Laravel ${{ matrix.laravel }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { php: '8.2', laravel: '12.*', testbench: '10.*' }
+          - { php: '8.3', laravel: '12.*', testbench: '10.*' }
+          - { php: '8.4', laravel: '13.*', testbench: '11.*' }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: gd, pdo_sqlite, zip
+          coverage: none
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ghostscript poppler-utils
+      - run: composer update --no-interaction --no-progress --with "illuminate/contracts:${{ matrix.laravel }}" --with "orchestra/testbench:${{ matrix.testbench }}"
+      - run: vendor/bin/phpunit
+
+  viewer:
+    name: Viewer, three browsers
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: sh docker/test-viewer.sh
+
+  site:
+    name: Whole site, three browsers
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose build php
+      - run: docker compose run --rm php composer install --no-interaction --no-progress
+      - run: sh docker/test-site.sh
+
+  secrets:
+    name: No secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1 git /repo --redact --no-banner

@@ -1,0 +1,9 @@
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; font: 16px/1.5 system-ui, sans-serif; color: #1d2b2c; background: #fffaf0; }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; padding: 8px 20px; }
+h1 { margin: 0; font-size: 18px; }
+nav { display: flex; gap: 20px; }
+a { padding: 8px 0; color: #14555a; }
+a[aria-current] { color: inherit; font-weight: 600; text-decoration: none; }
+main { flex: 1; min-height: 0; }
+@media (prefers-color-scheme: dark) { body { color: #f3e3c3; background: #12343b; } a { color: #8fd0c8; } }

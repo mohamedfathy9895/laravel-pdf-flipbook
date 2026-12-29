@@ -17,11 +17,12 @@ use FlipbookKit\Http\StatisticsController;
 use FlipbookKit\Http\TextController;
 use FlipbookKit\Http\UploadController;
 use FlipbookKit\Http\VersionController;
+use FlipbookKit\Http\WholePage;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware([...(array) config('flipbook.routes.middleware'), NotFramed::class])
+Route::middleware([...(array) config('flipbook.routes.middleware'), NotFramed::class, WholePage::class])
     ->prefix((string) config('flipbook.routes.prefix'))
     ->name('flipbook.')
     ->where(['publication' => '[0-9]{1,18}', 'version' => '[0-9]{1,18}', 'article' => '[0-9]{1,18}', 'video' => '[0-9]{1,18}', 'lead' => '[0-9]{1,18}', 'number' => '[0-9]{1,9}', 'token' => '[0-9a-f]{40}'])
@@ -93,7 +94,7 @@ Route::middleware([...(array) config('flipbook.routes.middleware'), NotFramed::c
     });
 
 // The address that readers share. To change the page, see docs/reading.md.
-Route::middleware((array) config('flipbook.routes.middleware'))
+Route::middleware([...(array) config('flipbook.routes.middleware'), WholePage::class])
     ->prefix((string) config('flipbook.routes.reader', 'read'))
     ->name('flipbook.')
     ->group(function (): void {

@@ -1,10 +1,11 @@
+import { availableParallelism } from 'node:os';
 import { defineConfig, devices } from '@playwright/test';
 
 const phones = /phone\.spec\.ts/;
 export default defineConfig({
   testDir: 'test/browser',
   fullyParallel: true,
-  workers: 6,
+  workers: Math.min(6, availableParallelism()),
   timeout: 20_000,
   expect: { timeout: 6_000 },
   reporter: 'list',

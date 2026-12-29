@@ -1,3 +1,13 @@
 * text=auto eol=lf
 # Built from packages/viewer: see docker/build-viewer.sh.
 /resources/dist/** -text -diff linguist-generated
+
+# Not needed by those who install the package with Composer.
+/.github export-ignore
+/demo export-ignore
+/docker export-ignore
+/docs/images export-ignore
+/packages export-ignore
+/tests export-ignore
+/compose.yaml export-ignore
+/phpunit.xml.dist export-ignore

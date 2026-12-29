@@ -5,6 +5,8 @@ import { makePdf } from '../support/pdf.ts';
 const book = makePdf(Array.from({ length: 6 }, (_, i) => ({ text: `Words of page ${i + 1}` })));
 
 test('the site is told what the reader does', async ({ page, site }) => {
+  // It waits on purpose, and has many steps.
+  test.slow();
   await openReader(page, site, book, { download: '/pdf/book.pdf' });
   const did = () => page.evaluate(() => (window as unknown as { did: string[] }).did);
   await page.evaluate(async () => {

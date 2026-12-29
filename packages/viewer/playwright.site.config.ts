@@ -1,10 +1,11 @@
+import { availableParallelism } from 'node:os';
 import { defineConfig } from '@playwright/test';
 
 /** For docker/test-site.sh, which starts the sites. */
 export default defineConfig({
   testDir: 'test/site',
   fullyParallel: true,
-  workers: 6,
+  workers: Math.min(6, availableParallelism()),
   timeout: 60_000,
   expect: { timeout: 15_000 },
   reporter: 'list',

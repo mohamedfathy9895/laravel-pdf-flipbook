@@ -23,6 +23,10 @@ Whoever passes can also follow the
 processing, try a failed step again, and see versions that are not online yet.
 An upload can be continued only by the person who began it.
 
+People who are not signed in are led to the route that is named `login`. If your site has
+none, Laravel answers with an error (`Route [login] not defined`); say where to sign in with
+[`redirectGuestsTo`](https://laravel.com/docs/authentication#redirecting-unauthenticated-users).
+
 ## The page
 
 `/flipbook/new` has a form for publishers. It uploads the PDF, shows how the
